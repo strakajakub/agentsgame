@@ -1,0 +1,11 @@
+node_modules/
+web/.svelte-kit/
+web/build/
+server/static/*
+!server/static/.gitkeep
+server/agentgame
+server/agentgame.exe
+*.db
+*.db-shm
+*.db-wal
+.env
