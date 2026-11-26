@@ -100,6 +100,9 @@
 	{#if me.isChief}
 		<div class="card"><p>{t('dossier.chief')}</p></div>
 	{/if}
+	{#if me.roles?.some((r) => r.role === 'sleeper' && !r.cover)}
+		<div class="card"><p>{t('dossier.sleeper')}</p></div>
+	{/if}
 	{#if me.isDouble}
 		<div class="card">
 			<p>{t('dossier.double')}</p>

@@ -82,7 +82,8 @@ func (a *App) handleScreen(w http.ResponseWriter, r *http.Request) {
 	factions, _ := loadFactions(a.db, id)
 	msgs, _ := loadPublicMessages(a.db, id, 0, 40)
 	resp := map[string]any{
-		"event":    map[string]any{"id": ev.ID, "name": ev.Name, "phase": ev.Phase, "lang": ev.Lang, "selectionDeadline": ev.SelectionDeadline},
+		"event": map[string]any{"id": ev.ID, "name": ev.Name, "phase": ev.Phase, "lang": ev.Lang, "selectionDeadline": ev.SelectionDeadline,
+			"act": ev.Act, "actName": ev.ActName(ev.Act, ev.Lang)},
 		"factions": factions, "messages": msgs, "now": now(),
 	}
 	switch ev.Phase {

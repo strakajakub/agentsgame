@@ -1,0 +1,38 @@
+{
+  "name": "Ukázková operace",
+  "lang": "cs",
+  "minFactionSize": 3,
+  "factions": [
+    { "key": "north", "name": { "cs": "Agentura Sever", "en": "North Agency" } },
+    { "key": "south", "name": { "cs": "Agentura Jih", "en": "South Agency" } },
+    { "key": "syndicate", "name": { "cs": "Syndikát", "en": "The Syndicate" } },
+    { "key": "independent", "name": { "cs": "Nezávislí", "en": "Independents" }, "independent": true }
+  ],
+  "acts": [
+    { "cs": "Rozehra", "en": "Opening" },
+    { "cs": "Zvrat", "en": "Twist" },
+    { "cs": "Finále", "en": "Finale" }
+  ],
+  "beats": [
+    { "act": 1, "offsetMin": 0, "push": true, "text": { "cs": "Ústředí všem agentům: operace začala. Najděte své lidi a nikomu nevěřte.", "en": "HQ to all agents: the operation has begun. Find your people and trust no one." } },
+    { "act": 1, "offsetMin": 15, "text": { "cs": "Stopa k mrtvé schránce: [upravte podle místa].", "en": "Clue to the dead drop: [edit for your venue]." } },
+    { "act": 2, "offsetMin": 0, "push": true, "text": { "cs": "Ukradené dokumenty byly roztrhány na tři fragmenty. Kdo zadá kód fragmentu první, drží ho.", "en": "The stolen documents were torn into three fragments. Whoever enters a fragment's code first holds it." } },
+    { "act": 2, "offsetMin": 20, "text": { "cs": "Stopy k fragmentům: [upravte podle místa].", "en": "Clues to the fragments: [edit for your venue]." } },
+    { "act": 3, "offsetMin": 0, "push": true, "text": { "cs": "Finále: spáči se probouzejí. Vítězí frakce s největším majetkem.", "en": "Finale: sleepers wake up. The faction with the largest fortune wins." } }
+  ],
+  "missions": [
+    { "act": 1, "kind": "code", "reward": 3, "title": { "cs": "Mrtvá schránka", "en": "Dead drop" }, "body": { "cs": "Najděte obálku s kódem a zadejte ho. Obálku vraťte.", "en": "Find the envelope with the code and enter it. Put the envelope back." } },
+    { "act": 1, "kind": "manual", "scope": "factions", "reward": 4, "title": { "cs": "Společná fotka", "en": "Group photo" }, "body": { "cs": "Vyfoťte se jako frakce a ukažte fotku Řídicímu.", "en": "Take a faction photo and show it to HQ." } },
+    { "act": 1, "kind": "manual", "scope": "independent", "reward": 4, "title": { "cs": "Na volné noze", "en": "Freelancer" }, "body": { "cs": "Prodejte frakci informaci aspoň za 3 dukáty.", "en": "Sell a faction a piece of information for at least 3 ducats." } },
+    { "act": 2, "kind": "code", "tag": "fragment", "exclusive": true, "reward": 6, "title": { "cs": "Fragment I", "en": "Fragment I" }, "body": { "cs": "Kdo zadá kód první, drží fragment.", "en": "Whoever enters the code first holds the fragment." } },
+    { "act": 2, "kind": "code", "tag": "fragment", "exclusive": true, "reward": 6, "title": { "cs": "Fragment II", "en": "Fragment II" }, "body": { "cs": "Kdo zadá kód první, drží fragment.", "en": "Whoever enters the code first holds the fragment." } },
+    { "act": 2, "kind": "code", "tag": "fragment", "exclusive": true, "reward": 6, "title": { "cs": "Fragment III", "en": "Fragment III" }, "body": { "cs": "Kdo zadá kód první, drží fragment.", "en": "Whoever enters the code first holds the fragment." } },
+    { "act": 2, "kind": "manual", "reward": 5, "title": { "cs": "Výslech", "en": "Interrogation" }, "body": { "cs": "Zjistěte skutečné jméno šéfa jiné frakce.", "en": "Find out the real name of another faction's chief." } },
+    { "act": 2, "kind": "mole", "scope": "factions", "reward": 8, "title": { "cs": "Krtek", "en": "The mole" }, "body": { "cs": "Zadejte krycí jméno dvojitého agenta nastrčeného do vaší frakce.", "en": "Enter the code name of the double agent planted in your faction." } },
+    { "act": 3, "kind": "code", "exclusive": true, "reward": 12, "title": { "cs": "Trezor", "en": "The vault" }, "body": { "cs": "Poslední trezor. První bere všechno.", "en": "The last vault. First come, first served." } }
+  ],
+  "triggers": {
+    "fragment_found": { "cs": "%s byl nalezen. Držitel neznámý.", "en": "%s has been found. Holder unknown." }
+  },
+  "players": []
+}

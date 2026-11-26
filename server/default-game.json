@@ -1,0 +1,70 @@
+{
+  "factions": [
+    { "key": "north", "name": { "cs": "Agentura Sever", "en": "North Agency" } },
+    { "key": "south", "name": { "cs": "Agentura Jih", "en": "South Agency" } },
+    { "key": "syndicate", "name": { "cs": "Syndikát", "en": "The Syndicate" } },
+    { "key": "independent", "name": { "cs": "Nezávislí", "en": "Independents" }, "independent": true }
+  ],
+  "agentNames": [
+    "Kobra", "Sokol", "Liška", "Vydra", "Rys", "Jezevec", "Krkavec", "Sova", "Netopýr", "Štika",
+    "Ještěrka", "Kuna", "Lasička", "Výr", "Orel", "Vlk", "Medvěd", "Bobr", "Hranostaj", "Sumec",
+    "Holub", "Strakapoud", "Kos", "Datel", "Káně", "Čáp", "Volavka", "Labuť", "Racek", "Vrabec",
+    "Mlok", "Užovka", "Zmije", "Ropucha", "Rosnička", "Tchoř", "Plch", "Sysel", "Křeček", "Veverka",
+    "Ježek", "Krtek", "Myšák", "Kavka", "Žluna"
+  ],
+  "acts": [
+    { "cs": "Rozehra", "en": "Opening" },
+    { "cs": "Zvrat", "en": "Twist" },
+    { "cs": "Finále", "en": "Finale" }
+  ],
+  "triggers": {
+    "first_hit": {
+      "cs": "Ústředí potvrzuje první zásah jedem. Mezi námi je vrah. Kdo uvidí lepení nálepky, ať to nahlásí v Akcích.",
+      "en": "HQ confirms the first poison hit. There is an assassin among us. If you see a sticker being applied, report it in Actions."
+    },
+    "first_conviction": {
+      "cs": "Spravedlnost zvítězila: %s byl(a) usvědčen(a) jako vrah. Jeho jed přestal účinkovat… prozatím.",
+      "en": "Justice prevails: %s has been convicted as an assassin. Their poison has stopped working… for now."
+    },
+    "epidemic": {
+      "cs": "Epidemie paralýzy! Za každé vyléčení teď Ústředí platí medikům dvojnásob.",
+      "en": "Paralysis epidemic! HQ now pays medics double for every cure."
+    },
+    "bailout": {
+      "cs": "Ústředí poskytlo frakci %s nouzovou půjčku %d dukátů. Ostuda.",
+      "en": "HQ has granted %s an emergency loan of %d ducats. How embarrassing."
+    },
+    "runaway": {
+      "cs": "Ústředí znepokojeně sleduje, jak %s bohatne. Na podporu hospodářské soutěže posílá frakci %s %d dukátů.",
+      "en": "HQ watches with concern as %s grows rich. To support fair competition it sends %s %d ducats."
+    },
+    "fragments_3": {
+      "cs": "Tři fragmenty už jsou v cizích rukou.",
+      "en": "Three fragments are already in someone's hands."
+    },
+    "fragments_all": {
+      "cs": "Všechny fragmenty jsou rozebrány. Kdo je drží? To vědí jen držitelé – a možná hackeři.",
+      "en": "All fragments are taken. Who holds them? Only the holders know – and maybe the hackers."
+    },
+    "fragment_found": {
+      "cs": "%s byl nalezen. Držitel neznámý.",
+      "en": "%s has been found. Holder unknown."
+    },
+    "mole_found": {
+      "cs": "Frakce %s odhalila krtka. Někdo dnes v noci nebude spát klidně.",
+      "en": "%s has exposed a mole. Someone will not sleep well tonight."
+    },
+    "quiet": {
+      "cs": "Ústředí zachytilo podezřelé ticho. Hackeři, analytici, vrazi – za co vás platíme?",
+      "en": "HQ has detected a suspicious silence. Hackers, analysts, assassins – what are we paying you for?"
+    },
+    "end_bonus": {
+      "cs": "Konec operace. Nejvíc fragmentů drží %s a dostává prémii %d dukátů.",
+      "en": "The operation is over. %s holds the most fragments and receives a bonus of %d ducats."
+    },
+    "end_tie": {
+      "cs": "Konec operace. O fragmenty se dělí víc stran – prémii Ústředí nikdo nedostane.",
+      "en": "The operation is over. The fragments are split between several sides – nobody gets the HQ bonus."
+    }
+  }
+}

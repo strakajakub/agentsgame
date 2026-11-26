@@ -292,7 +292,8 @@ type channelMessage struct {
 
 func (a *App) handleFactionMessages(w http.ResponseWriter, r *http.Request, p *Player) {
 	fid, okID := pathID(r, "id")
-	if !okID || !a.canViewFaction(p, fid) {
+	// A hacker with an active hack may read (not write) another faction's channel.
+	if !okID || (!a.canViewFaction(p, fid) && a.hackUntil(p.ID, fid) <= now()) {
 		writeErr(w, http.StatusForbidden, "forbidden")
 		return
 	}
@@ -437,12 +438,19 @@ func (a *App) handlePostPublic(w http.ResponseWriter, r *http.Request, p *Player
 		return
 	}
 	var sigFaction any
+	gossip := false
 	switch body.Signature {
 	case "anon", "agent":
 	case "faction":
 		if !a.canViewFaction(p, body.FactionID) {
-			writeErr(w, http.StatusForbidden, "bad_signature")
-			return
+			// The gossip may sign on behalf of any regular faction (only during the game).
+			factions, _ := loadFactions(a.db, p.EventID)
+			f := findFaction(factions, body.FactionID)
+			if f == nil || f.Independent || ev.Phase != "game" || !hasRole(a.playerRoles(p), RoleGossip) {
+				writeErr(w, http.StatusForbidden, "bad_signature")
+				return
+			}
+			gossip = true
 		}
 		sigFaction = body.FactionID
 	case "chief":
@@ -468,6 +476,9 @@ func (a *App) handlePostPublic(w http.ResponseWriter, r *http.Request, p *Player
 		VALUES(?, 'public', ?, ?, ?, ?, ?, ?, ?)`, p.EventID, p.ID, body.Signature, sigFaction, text, t, t+int64(delay), delivered); err != nil {
 		writeErr(w, http.StatusInternalServerError, "db")
 		return
+	}
+	if gossip {
+		a.logUseFaction(p.EventID, p.ID, RoleGossip, 0, body.FactionID, "ok")
 	}
 	if delivered {
 		a.hub.publish(p.EventID, "public", nil)

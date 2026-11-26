@@ -19,18 +19,48 @@ type Event struct {
 	Lang              string `json:"lang"`
 	MinFactionSize    int    `json:"minFactionSize"`
 	SelectionDeadline int64  `json:"selectionDeadline"`
+	Act               int    `json:"act"`          // 0 before the game, then 1..number of acts
+	ActStartedAt      int64  `json:"actStartedAt"` // unix time the current act began
+	Acts              []Text `json:"acts"`         // act names from the game configuration
+
+	settings *EventSettings
 }
 
-const eventCols = "id, name, starts_at, phase, lang, min_faction_size, COALESCE(selection_deadline, 0)"
+const eventCols = "id, name, starts_at, phase, lang, min_faction_size, COALESCE(selection_deadline, 0), act, COALESCE(act_started_at, 0), COALESCE(config, '')"
 
-func loadEvent(q queryer, id int64) (*Event, error) {
+func scanEvent(s scanner) (*Event, error) {
 	e := &Event{}
-	err := q.QueryRow("SELECT "+eventCols+" FROM events WHERE id = ?", id).
-		Scan(&e.ID, &e.Name, &e.StartsAt, &e.Phase, &e.Lang, &e.MinFactionSize, &e.SelectionDeadline)
-	if err != nil {
+	var raw string
+	if err := s.Scan(&e.ID, &e.Name, &e.StartsAt, &e.Phase, &e.Lang, &e.MinFactionSize, &e.SelectionDeadline, &e.Act, &e.ActStartedAt, &raw); err != nil {
 		return nil, err
 	}
+	e.settings = parseSettings(raw)
+	e.Acts = e.settings.Acts
 	return e, nil
+}
+
+func loadEvent(q queryer, id int64) (*Event, error) {
+	return scanEvent(q.QueryRow("SELECT "+eventCols+" FROM events WHERE id = ?", id))
+}
+
+// ActCount is the number of acts; the last one wakes the sleepers.
+func (e *Event) ActCount() int { return len(e.Acts) }
+
+// ActName returns the name of act n (1-based) in a language.
+func (e *Event) ActName(n int, lang string) string {
+	if n < 1 || n > len(e.Acts) {
+		return ""
+	}
+	return e.Acts[n-1].In(lang)
+}
+
+// ActNames lists act names in the event language, index = act number (index 0 is empty).
+func (e *Event) ActNames() []string {
+	out := []string{""}
+	for i := range e.Acts {
+		out = append(out, e.ActName(i+1, e.Lang))
+	}
+	return out
 }
 
 type Faction struct {

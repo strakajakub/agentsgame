@@ -136,6 +136,91 @@ CREATE TABLE IF NOT EXISTS ability_uses (
 	created_at INTEGER NOT NULL
 );
 
+-- Hacker: read access to another faction's channel until a time.
+CREATE TABLE IF NOT EXISTS hacks (
+	id         INTEGER PRIMARY KEY,
+	event_id   INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	hacker_id  INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	faction_id INTEGER NOT NULL REFERENCES factions(id) ON DELETE CASCADE,
+	until      INTEGER NOT NULL
+);
+
+-- Bodyguard: one protected player per bodyguard.
+CREATE TABLE IF NOT EXISTS protections (
+	bodyguard_id INTEGER PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+	event_id     INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	protege_id   INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	since        INTEGER NOT NULL
+);
+
+-- Forger: fake identity codes, valid for a while.
+CREATE TABLE IF NOT EXISTS forgeries (
+	id         INTEGER PRIMARY KEY,
+	event_id   INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	forger_id  INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	code       TEXT NOT NULL UNIQUE,
+	agent_name TEXT NOT NULL,
+	faction_id INTEGER NOT NULL,
+	until      INTEGER NOT NULL
+);
+
+-- Counterintelligence: alerts whose actor was revealed (paid).
+CREATE TABLE IF NOT EXISTS ci_reveals (
+	player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	use_id    INTEGER NOT NULL,
+	PRIMARY KEY (player_id, use_id)
+);
+
+-- Story: HQ announcements scheduled relative to the start of an act.
+CREATE TABLE IF NOT EXISTS story_beats (
+	id         INTEGER PRIMARY KEY,
+	event_id   INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	act        INTEGER NOT NULL,
+	offset_min INTEGER NOT NULL DEFAULT 0,
+	body       TEXT NOT NULL,
+	push       INTEGER NOT NULL DEFAULT 0,
+	fired_at   INTEGER
+);
+
+-- Missions released per act. kind: manual (HQ approves) | code (secret code) | mole (name the planted double agent).
+-- scope: all | factions (regular factions only) | independent.
+CREATE TABLE IF NOT EXISTS missions (
+	id        INTEGER PRIMARY KEY,
+	event_id  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	act       INTEGER NOT NULL,
+	kind      TEXT NOT NULL DEFAULT 'manual',
+	scope     TEXT NOT NULL DEFAULT 'all',
+	tag       TEXT NOT NULL DEFAULT '',
+	title     TEXT NOT NULL,
+	body      TEXT NOT NULL DEFAULT '',
+	code      TEXT UNIQUE,
+	reward    INTEGER NOT NULL DEFAULT 0,
+	exclusive INTEGER NOT NULL DEFAULT 0, -- only the first team completes it
+	hidden    INTEGER NOT NULL DEFAULT 0,
+	sort      INTEGER NOT NULL DEFAULT 0
+);
+
+-- A claim belongs to a team: the real faction of the player, or the player himself when independent.
+CREATE TABLE IF NOT EXISTS mission_claims (
+	id          INTEGER PRIMARY KEY,
+	mission_id  INTEGER NOT NULL REFERENCES missions(id) ON DELETE CASCADE,
+	event_id    INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	player_id   INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	faction_id  INTEGER,             -- NULL for an independent player
+	answer      TEXT NOT NULL DEFAULT '',
+	status      TEXT NOT NULL,       -- pending | approved | rejected
+	created_at  INTEGER NOT NULL,
+	resolved_at INTEGER
+);
+
+-- Automatic story triggers fire once per key.
+CREATE TABLE IF NOT EXISTS triggers_fired (
+	event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	key      TEXT NOT NULL,
+	fired_at INTEGER NOT NULL,
+	PRIMARY KEY (event_id, key)
+);
+
 CREATE TABLE IF NOT EXISTS push_subs (
 	id        INTEGER PRIMARY KEY,
 	player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
@@ -159,6 +244,10 @@ func openDB(path string) (*sql.DB, error) {
 	// Columns added after the first release; "duplicate column" errors are expected on new databases.
 	for _, m := range []string{
 		"ALTER TABLE players ADD COLUMN convicted_assassin INTEGER NOT NULL DEFAULT 0",
+		"ALTER TABLE events ADD COLUMN act INTEGER NOT NULL DEFAULT 0",
+		"ALTER TABLE events ADD COLUMN act_started_at INTEGER",
+		"ALTER TABLE ability_uses ADD COLUMN target_faction_id INTEGER",
+		"ALTER TABLE events ADD COLUMN config TEXT", // game settings (JSON): act names, code names, trigger texts
 	} {
 		_, _ = db.Exec(m)
 	}

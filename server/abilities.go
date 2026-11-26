@@ -30,13 +30,27 @@ const (
 	RoleSeducer  = "seducer"
 )
 
+// logUse records an ability use. The target faction (for counterintelligence) is the faction the
+// target player is seen in, unless the ability targets a faction directly (logUseFaction).
 func (a *App) logUse(eventID, actorID int64, ability string, targetID int64, result string) {
-	var target any
+	var fid int64
+	if targetID != 0 {
+		_ = a.db.QueryRow("SELECT COALESCE(shown_faction_id, faction_id, 0) FROM players WHERE id = ?", targetID).Scan(&fid)
+	}
+	a.logUseFaction(eventID, actorID, ability, targetID, fid, result)
+}
+
+func (a *App) logUseFaction(eventID, actorID int64, ability string, targetID, targetFactionID int64, result string) {
+	var target, tf any
 	if targetID != 0 {
 		target = targetID
 	}
-	_, _ = a.db.Exec("INSERT INTO ability_uses(event_id, actor_id, ability, target_id, result, created_at) VALUES(?, ?, ?, ?, ?, ?)",
-		eventID, actorID, ability, target, result, now())
+	if targetFactionID != 0 {
+		tf = targetFactionID
+	}
+	_, _ = a.db.Exec("INSERT INTO ability_uses(event_id, actor_id, ability, target_id, target_faction_id, result, created_at) VALUES(?, ?, ?, ?, ?, ?, ?)",
+		eventID, actorID, ability, target, tf, result, now())
+	a.hub.publish(eventID, "ability", nil) // counterintelligence feeds and the HQ dashboard refresh
 }
 
 func (a *App) lastUse(actorID int64, ability, result string) int64 {
@@ -159,6 +173,14 @@ func (a *App) handleScan(w http.ResponseWriter, r *http.Request, p *Player) {
 		return
 	}
 	code := normalizeCode(body.Code)
+	switch {
+	case strings.HasPrefix(code, "M"):
+		a.scanMission(w, p, code)
+		return
+	case strings.HasPrefix(code, "A"), strings.HasPrefix(code, "F"):
+		a.scanIdentity(w, p, code)
+		return
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
@@ -240,6 +262,18 @@ func (a *App) handleStickerResolve(w http.ResponseWriter, r *http.Request, p *Pl
 	}
 
 	_, _ = a.db.Exec("UPDATE stickers SET status = 'used', victim_id = ?, used_at = ? WHERE id = ?", p.ID, now(), s.ID)
+
+	// A bodyguard takes the poison instead of his protégé; the protection is used up.
+	if guard := a.activeBodyguard(p.ID); guard != nil {
+		_, _ = a.db.Exec("DELETE FROM protections WHERE bodyguard_id = ?", guard.ID)
+		_, _ = a.paralyze(guard)
+		a.logUse(p.EventID, s.AssassinID, RoleAssassin, p.ID, "guarded")
+		a.hub.publishTo(p.EventID, "ability", s.AssassinID, guard.ID)
+		a.push.notify([]int64{guard.ID}, "notify.guarded")
+		writeJSON(w, http.StatusOK, map[string]any{"state": "guarded"})
+		return
+	}
+
 	paralyzed, err := a.paralyze(p)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db")
@@ -465,6 +499,7 @@ func (a *App) handleAbilities(w http.ResponseWriter, r *http.Request, p *Player)
 		Scan(&claimName, &claimAt) == nil {
 		resp["seducedPending"] = map[string]any{"realName": claimName, "expiresAt": claimAt + seduceWindow}
 	}
+	a.extendAbilities(p, roles, resp)
 	writeJSON(w, http.StatusOK, resp)
 }
 

@@ -42,6 +42,34 @@ var pushTexts = map[string]map[string][2]string{
 		"cs": {"Byl jste dopaden", "Někdo vás přistihl s jedem v ruce. Ústředí účtuje pokutu."},
 		"en": {"You were caught", "Someone caught you red-handed with poison. HQ charges a fine."},
 	},
+	"notify.hq": {
+		"cs": {"Ústředí hlásí", "Nové hlášení na Veřejné. Čtěte pozorně."},
+		"en": {"HQ reports", "A new HQ report on the Public channel. Read carefully."},
+	},
+	"notify.guarded": {
+		"cs": {"Zasáhl vás jed", "Vzal jste jed za svého chráněnce. Jste paralyzován, ale hrdina."},
+		"en": {"Poisoned", "You took the poison for your protégé. Paralyzed, but a hero."},
+	},
+	"notify.blocked": {
+		"cs": {"Odražená prověrka", "Analytik se zajímal o vašeho chráněnce. Nic se nedozvěděl."},
+		"en": {"Inquiry blocked", "An analyst was asking about your protégé. They learned nothing."},
+	},
+	"notify.healed": {
+		"cs": {"Jste zpátky", "Medik vás vyléčil. Paralýza skončila."},
+		"en": {"You are back", "A medic cured you. The paralysis is over."},
+	},
+	"notify.awake": {
+		"cs": {"Probuzení", "Spící agent se probouzí. Ve složce máte novou schopnost."},
+		"en": {"Awakening", "The sleeper wakes up. Your dossier shows a new ability."},
+	},
+	"notify.missionApproved": {
+		"cs": {"Mise splněna", "Ústředí uznalo vaši misi. Odměna je připsána."},
+		"en": {"Mission accomplished", "HQ accepted your mission. The reward has been paid."},
+	},
+	"notify.missionRejected": {
+		"cs": {"Mise neuznána", "Ústředí vaši misi neuznalo. Zkuste to znovu a lépe."},
+		"en": {"Mission rejected", "HQ did not accept your mission. Try again, and better."},
+	},
 	"notify.selection": {
 		"cs": {"Nasazení začíná", "Vyberte si frakci a role. Ústředí čeká."},
 		"en": {"Deployment begins", "Pick your faction and roles. HQ is waiting."},

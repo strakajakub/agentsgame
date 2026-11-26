@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -13,10 +14,9 @@ func (a *App) handleAdminEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer rows.Close()
-	out := []Event{}
+	out := []*Event{}
 	for rows.Next() {
-		var e Event
-		if rows.Scan(&e.ID, &e.Name, &e.StartsAt, &e.Phase, &e.Lang, &e.MinFactionSize, &e.SelectionDeadline) == nil {
+		if e, err := scanEvent(rows); err == nil {
 			out = append(out, e)
 		}
 	}
@@ -25,25 +25,45 @@ func (a *App) handleAdminEvents(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) handleAdminCreateEvent(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Name           string `json:"name"`
-		StartsAt       string `json:"startsAt"`
-		Lang           string `json:"lang"`
-		MinFactionSize int    `json:"minFactionSize"`
+		Name           string          `json:"name"`
+		StartsAt       string          `json:"startsAt"`
+		Lang           string          `json:"lang"`
+		MinFactionSize int             `json:"minFactionSize"`
+		Config         json.RawMessage `json:"config"` // optional game configuration (see config.go)
 	}
-	if err := readJSON(r, &body); err != nil || strings.TrimSpace(body.Name) == "" {
+	if err := readJSONLimit(r, &body, 1<<20); err != nil {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}
-	if body.Lang != "en" {
-		body.Lang = "cs"
-	}
-	id, err := createEvent(a.db, strings.TrimSpace(body.Name), body.StartsAt, body.Lang)
+	cfg, err := readConfig(body.Config)
 	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "db")
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad_config", "detail": err.Error()})
 		return
 	}
+	if cfg == nil {
+		cfg = &GameConfig{}
+	}
+	// The form wins over the file where filled in.
+	if n := strings.TrimSpace(body.Name); n != "" {
+		cfg.Name = n
+	}
+	if body.StartsAt != "" {
+		cfg.StartsAt = body.StartsAt
+	}
+	if body.Lang != "" {
+		cfg.Lang = body.Lang
+	}
 	if body.MinFactionSize > 0 {
-		_, _ = a.db.Exec("UPDATE events SET min_faction_size = ? WHERE id = ?", body.MinFactionSize, id)
+		cfg.MinFactionSize = body.MinFactionSize
+	}
+	if cfg.Name == "" {
+		writeErr(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+	id, err := createEvent(a.db, cfg)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "db", "detail": err.Error()})
+		return
 	}
 	writeJSON(w, http.StatusOK, map[string]int64{"id": id})
 }
@@ -200,6 +220,7 @@ func (a *App) handleAdminPhase(w http.ResponseWriter, r *http.Request) {
 		err = a.lockSelection(id)
 	case body.Phase == "ended" && ev.Phase == "game":
 		_, err = a.db.Exec("UPDATE events SET phase = 'ended' WHERE id = ?", id)
+		a.endGameBonus(id)
 		a.notifyAll(id, "notify.phase")
 	case body.Phase == "game" && ev.Phase == "ended":
 		_, err = a.db.Exec("UPDATE events SET phase = 'game' WHERE id = ?", id)

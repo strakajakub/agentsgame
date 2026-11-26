@@ -7,7 +7,7 @@
 	import PublicFeed, { type PublicMessage } from '$lib/PublicFeed.svelte';
 
 	interface Screen {
-		event: { id: number; name: string; phase: string; lang: 'cs' | 'en'; selectionDeadline: number };
+		event: { id: number; name: string; phase: string; lang: 'cs' | 'en'; selectionDeadline: number; act: number; actName: string };
 		factions: FactionInfo[];
 		messages: PublicMessage[];
 		now: number;
@@ -42,7 +42,9 @@
 	{#if s}
 		<header>
 			<h1>{s.event.name}</h1>
-			<span class="phase">{t('phase.' + s.event.phase)}</span>
+			<span class="phase">
+				{t('phase.' + s.event.phase)}{#if s.event.phase === 'game' && s.event.act} · {s.event.act}. {s.event.actName}{/if}
+			</span>
 		</header>
 		<div class="grid">
 			<section class="feed">

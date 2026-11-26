@@ -58,6 +58,12 @@
 	}
 
 	const canPost = $derived(session.event?.phase === 'selection' || session.event?.phase === 'game');
+	// The gossip may sign on behalf of any regular faction during the game.
+	const isGossip = $derived(session.event?.phase === 'game' && !!session.me?.roles?.some((r) => r.role === 'gossip'));
+	const signFactions = $derived(isGossip ? session.factions.filter((f) => !f.independent) : myFactions);
+	$effect(() => {
+		if (signFactions.length && !signFactions.some((f) => f.id === sigFaction)) sigFaction = signFactions[0].id;
+	});
 </script>
 
 <main class="page">
@@ -72,7 +78,7 @@
 					<select id="sig" bind:value={signature}>
 						<option value="anon">{t('pub.sig.anon')}</option>
 						<option value="agent">{t('pub.sig.agent')} ({session.me?.agentName})</option>
-						{#if myFactions.length}<option value="faction">{t('pub.sig.faction')}</option>{/if}
+						{#if signFactions.length}<option value="faction">{t('pub.sig.faction')}</option>{/if}
 						{#if session.me?.isChief}<option value="chief">{t('pub.sig.chief')}</option>{/if}
 					</select>
 				</div>
@@ -90,10 +96,11 @@
 			{#if signature === 'faction'}
 				<label for="sigf">{t('pub.sig.faction')}</label>
 				<select id="sigf" bind:value={sigFaction}>
-					{#each myFactions as f (f.id)}
+					{#each signFactions as f (f.id)}
 						<option value={f.id}>{factionName(f)}</option>
 					{/each}
 				</select>
+				{#if isGossip}<p class="muted">{t('pub.gossipNote')}</p>{/if}
 			{/if}
 			<button style="margin-top: 12px" disabled={!body.trim() || sending} onclick={send}>{t('pub.send')}</button>
 			{#if error}<p class="error">{error}</p>{/if}

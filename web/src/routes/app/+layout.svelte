@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { connectLive, emitTopic } from '$lib/live';
 	import { session, clockState, refreshMe, startClock } from '$lib/session.svelte';
-	import { t, countdown } from '$lib/i18n.svelte';
+	import { t, countdown, actName } from '$lib/i18n.svelte';
 	import { registerSW } from '$lib/push';
 
 	let { children } = $props();
@@ -30,6 +30,7 @@
 		{ href: '/app', label: t('nav.dossier'), show: true },
 		{ href: '/app/selection', label: t('nav.selection'), show: !inGame },
 		{ href: '/app/actions', label: t('nav.actions'), show: inGame },
+		{ href: '/app/missions', label: t('nav.missions'), show: inGame },
 		{ href: '/app/public', label: t('nav.public'), show: true },
 		{ href: '/app/faction', label: t('nav.faction'), show: inGame },
 		{ href: '/app/money', label: t('nav.money'), show: inGame }
@@ -47,8 +48,14 @@
 	</main>
 {:else}
 	<header class="top">
-		<span class="title">{t('app.title')}</span>
-		<span class="phase">{t('phase.' + phase)}</span>
+		<span class="title">{session.event?.name || t('app.title')}</span>
+		<span class="phase">
+			{#if phase === 'game' && session.event?.act}
+				{t('act.header', { n: session.event.act, name: actName(session.event.acts, session.event.act) })}
+			{:else}
+				{t('phase.' + phase)}
+			{/if}
+		</span>
 	</header>
 
 	{@render children()}
@@ -105,10 +112,14 @@
 	.tabs a {
 		flex: 1;
 		text-align: center;
-		padding: 14px 4px;
+		padding: 14px 2px;
 		color: var(--muted);
 		text-decoration: none;
-		font-size: 0.85rem;
+		font-size: 0.78rem;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		min-width: 0;
 	}
 	.tabs a.active {
 		color: var(--gold);

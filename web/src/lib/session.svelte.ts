@@ -1,5 +1,5 @@
 import { api } from './api';
-import { ui, type FactionInfo } from './i18n.svelte';
+import { ui, type FactionInfo, type ActName } from './i18n.svelte';
 
 export interface RoleRow {
 	role: string;
@@ -28,6 +28,9 @@ export interface EventInfo {
 	lang: 'cs' | 'en';
 	minFactionSize: number;
 	selectionDeadline: number;
+	act: number;
+	actStartedAt: number;
+	acts: ActName[];
 }
 
 export const session = $state<{

@@ -25,7 +25,11 @@ func writeErr(w http.ResponseWriter, status int, code string) {
 }
 
 func readJSON(r *http.Request, v any) error {
-	return json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(v)
+	return readJSONLimit(r, v, 64<<10)
+}
+
+func readJSONLimit(r *http.Request, v any, limit int64) error {
+	return json.NewDecoder(io.LimitReader(r.Body, limit)).Decode(v)
 }
 
 func ok(w http.ResponseWriter) { writeJSON(w, http.StatusOK, map[string]bool{"ok": true}) }

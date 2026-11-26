@@ -13,10 +13,12 @@
 	let password = $state('');
 	let error = $state('');
 	let events = $state<EventRow[]>([]);
-	let name = $state('Operace Jmelí');
+	let name = $state('');
 	let startsAt = $state('');
 	let lang = $state('cs');
 	let minFactionSize = $state(3);
+	let config = $state<Record<string, unknown> | null>(null);
+	let configInfo = $state('');
 
 	async function load() {
 		try {
@@ -39,9 +41,39 @@
 		}
 	}
 
+	// A game configuration (JSON) brings factions, code names, acts, announcements, missions and players.
+	async function pickConfig(e: Event) {
+		const file = (e.currentTarget as HTMLInputElement).files?.[0];
+		error = configInfo = '';
+		config = null;
+		if (!file) return;
+		try {
+			const c = JSON.parse(await file.text());
+			config = c;
+			if (c.name) name = c.name;
+			if (c.startsAt) startsAt = c.startsAt;
+			if (c.lang) lang = c.lang;
+			if (c.minFactionSize) minFactionSize = c.minFactionSize;
+			const n = (k: string) => (Array.isArray(c[k]) ? c[k].length : 0);
+			configInfo = `Frakce ${n('factions') || 'výchozí'}, akty ${n('acts') || 'výchozí'}, hlášení ${n('beats')}, mise ${n('missions')}, hráči ${n('players')}.`;
+		} catch {
+			error = 'Soubor není platný JSON.';
+		}
+	}
+
 	async function create() {
-		const { id } = await api<{ id: number }>('/admin/events', { name, startsAt, lang, minFactionSize: Number(minFactionSize) });
-		location.href = `/admin/${id}`;
+		error = '';
+		try {
+			const { id } = await api<{ id: number }>('/admin/events', { name, startsAt, lang, minFactionSize: Number(minFactionSize), config });
+			location.href = `/admin/${id}`;
+		} catch (e) {
+			error = configError(e);
+		}
+	}
+
+	function configError(e: unknown): string {
+		const x = e as ApiError;
+		return x?.code === 'bad_config' ? `Konfigurace je chybná: ${x.detail ?? ''}` : (x?.code ?? 'error');
 	}
 </script>
 
@@ -71,6 +103,11 @@
 		</div>
 		<div class="card">
 			<h2>Nový event</h2>
+			<label for="cfg">Konfigurace hry (JSON, nepovinné)</label>
+			<input id="cfg" type="file" accept=".json,application/json" onchange={pickConfig} />
+			<p class="muted">
+				{configInfo || 'Bez souboru dostane event neutrální výchozí frakce a krycí jména; příběh a mise jdou nahrát i později. Formát: docs/KONFIGURACE.md.'}
+			</p>
 			<label for="n">Název</label>
 			<input id="n" bind:value={name} />
 			<div class="row">
@@ -91,6 +128,7 @@
 				</div>
 			</div>
 			<button style="margin-top: 12px" disabled={!name.trim()} onclick={create}>Vytvořit event</button>
+			{#if error}<p class="error">{error}</p>{/if}
 		</div>
 	{/if}
 </main>

@@ -8,20 +8,6 @@ import (
 	"slices"
 )
 
-// ---- Game template: "Operace Jmelí" -------------------------------------------------------
-
-type factionTemplate struct {
-	Key, NameCS, NameEN string
-	Independent         bool
-}
-
-var factionTemplates = []factionTemplate{
-	{"santa", "Santova síť profesionálů", "Santa's Network of Professionals", false},
-	{"angels", "Mikulášova andělská úderka", "St. Nicholas' Angelic Strike Force", false},
-	{"mafia", "Ježíškova mafie", "The Christkind Mafia", false},
-	{"independent", "Nezávislí", "Independents", true},
-}
-
 const (
 	RoleChief  = "chief"
 	RoleDouble = "double"
@@ -37,14 +23,6 @@ var regularRoles = []string{
 	"seducer", "hacker", "assassin", "analyst", "medic", "bodyguard", "counterintel", "forger", "gossip", "sleeper",
 }
 
-var agentNames = []string{
-	"Sob", "Perník", "Jmelí", "Rampouch", "Purpura", "Skořice", "Vanilka", "Kometa", "Vločka", "Cukrkandl",
-	"Punč", "Svařák", "Hvězdička", "Rolnička", "Šiška", "Mandle", "Ozdoba", "Prskavka", "Kapr", "Saně",
-	"Zvoneček", "Andílek", "Linecké", "Vosí hnízdo", "Pracna", "Medvědí tlapka", "Kokoska", "Laskonka",
-	"Rumová koule", "Datle", "Hřebíček", "Badyán", "Jablíčko", "Ořech", "Sněhulák", "Stromek", "Svíčka",
-	"Vánočka", "Jesle", "Lametta", "Šlehačka", "Kakao", "Marcipán", "Pomeranč", "Rozinka",
-}
-
 const (
 	startWalletAgent       = 5
 	startWalletIndependent = 10
@@ -55,24 +33,49 @@ func validRole(r string) bool { return slices.Contains(allRoles, r) }
 
 // ---- Event creation ------------------------------------------------------------------------
 
-func createEvent(db *sql.DB, name, startsAt, lang string) (int64, error) {
+// createEvent creates an event from a game configuration; missing parts come from the default.
+func createEvent(db *sql.DB, c *GameConfig) (int64, error) {
+	lang := c.Lang
+	if lang != "en" {
+		lang = "cs"
+	}
+	factions := c.Factions
+	if len(factions) == 0 {
+		factions = defaultConfig.Factions
+	}
 	tx, err := db.Begin()
 	if err != nil {
 		return 0, err
 	}
 	defer tx.Rollback()
-	res, err := tx.Exec("INSERT INTO events(name, starts_at, lang, created_at) VALUES(?, ?, ?, ?)", name, startsAt, lang, now())
+	res, err := tx.Exec("INSERT INTO events(name, starts_at, lang, created_at) VALUES(?, ?, ?, ?)", c.Name, c.StartsAt, lang, now())
 	if err != nil {
 		return 0, err
 	}
 	id, _ := res.LastInsertId()
-	for _, f := range factionTemplates {
-		if _, err := tx.Exec("INSERT INTO factions(event_id, key, name_cs, name_en, independent) VALUES(?, ?, ?, ?, ?)",
-			id, f.Key, f.NameCS, f.NameEN, f.Independent); err != nil {
+	if c.MinFactionSize > 0 {
+		if _, err := tx.Exec("UPDATE events SET min_faction_size = ? WHERE id = ?", c.MinFactionSize, id); err != nil {
 			return 0, err
 		}
 	}
-	return id, tx.Commit()
+	if err := insertFactions(tx, id, factions); err != nil {
+		return 0, err
+	}
+	if err := insertStory(tx, id, lang, c); err != nil {
+		return 0, err
+	}
+	if err := saveSettings(tx, id, c.settings()); err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	if len(c.Players) > 0 {
+		if err := addPlayers(db, id, c.Players); err != nil {
+			return id, err
+		}
+	}
+	return id, nil
 }
 
 func addPlayers(db *sql.DB, eventID int64, names []string) error {
@@ -81,6 +84,10 @@ func addPlayers(db *sql.DB, eventID int64, names []string) error {
 		return err
 	}
 	defer tx.Rollback()
+	ev, err := loadEvent(tx, eventID)
+	if err != nil {
+		return err
+	}
 	used := map[string]bool{}
 	rows, err := tx.Query("SELECT agent_name, agent_code FROM players WHERE event_id = ?", eventID)
 	if err != nil {
@@ -97,7 +104,7 @@ func addPlayers(db *sql.DB, eventID int64, names []string) error {
 	}
 	rows.Close()
 	free := []string{}
-	for _, n := range agentNames {
+	for _, n := range ev.settings.AgentNames {
 		if !used[n] {
 			free = append(free, n)
 		}
@@ -393,7 +400,7 @@ func (a *App) lockSelection(eventID int64) error {
 			return err
 		}
 	}
-	if _, err := tx.Exec("UPDATE events SET phase = 'game', selection_deadline = NULL WHERE id = ?", eventID); err != nil {
+	if _, err := tx.Exec("UPDATE events SET phase = 'game', selection_deadline = NULL, act = 1, act_started_at = ? WHERE id = ?", ts, eventID); err != nil {
 		return err
 	}
 	if _, err := tx.Exec("DELETE FROM votes WHERE player_id IN (SELECT id FROM players WHERE event_id = ?)", eventID); err != nil {

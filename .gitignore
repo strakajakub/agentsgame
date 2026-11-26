@@ -9,3 +9,7 @@ server/agentgame.exe
 *.db-shm
 *.db-wal
 .env
+
+# Configurations of concrete games stay local (see docs/KONFIGURACE.md)
+games/*
+!games/README.md

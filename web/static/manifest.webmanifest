@@ -1,6 +1,6 @@
 {
-	"name": "Operace Jmelí",
-	"short_name": "Jmelí",
+	"name": "Agentní hra",
+	"short_name": "Agenti",
 	"start_url": "/app",
 	"scope": "/",
 	"display": "standalone",

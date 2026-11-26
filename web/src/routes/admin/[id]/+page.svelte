@@ -25,7 +25,16 @@
 		treasury: number;
 	}
 	interface Detail {
-		event: { id: number; name: string; phase: string; startsAt: string; selectionDeadline: number; minFactionSize: number };
+		event: {
+			id: number;
+			name: string;
+			phase: string;
+			startsAt: string;
+			selectionDeadline: number;
+			minFactionSize: number;
+			act: number;
+			actStartedAt: number;
+		};
 		factions: AdminFaction[];
 		players: AdminPlayer[];
 		pending: { id: number; body: string; at: number }[];
@@ -45,12 +54,17 @@
 
 	let stickers = $state<{ code: string; status: string; assassin: string; victim: string; reporter: string }[]>([]);
 	let stickerCount = $state(10);
+	let pendingClaims = $state(0);
+	let actNames = $state<string[]>([]);
 
 	async function load() {
 		try {
 			d = await api<Detail>(`/admin/events/${id}`);
 			now = d.now;
 			stickers = (await api<{ stickers: typeof stickers }>(`/admin/events/${id}/stickers`)).stickers;
+			const story = await api<{ claims: { status: string }[]; actNames: string[] }>(`/admin/events/${id}/story`);
+			pendingClaims = story.claims.filter((c) => c.status === 'pending').length;
+			actNames = story.actNames;
 		} catch (e: any) {
 			if (e?.status === 401) location.href = '/admin';
 			error = e?.code ?? 'error';
@@ -116,6 +130,9 @@
 				<a class="btn ghost" href={`/admin/${id}/print`} target="_blank">Tisk obálek</a>
 				<a class="btn ghost" href={`/screen/${id}`} target="_blank">Plátno</a>
 				<a class="btn ghost" href={`/public/${id}`} target="_blank">Veřejná (pro všechny)</a>
+				<a class="btn ghost" href={`/admin/${id}/dashboard`} target="_blank">Dashboard</a>
+				<a class="btn ghost" href={`/admin/${id}/story`}>Příběh a mise{#if pendingClaims}&nbsp;<span class="badge gold">{pendingClaims}</span>{/if}</a>
+				<a class="btn ghost" href={`/admin/${id}/missions`} target="_blank">Tisk karet misí</a>
 			</div>
 		</div>
 
@@ -135,7 +152,12 @@
 				</p>
 				<button onclick={() => confirm('Zapsat přihlášky a spustit hru?') && act(`/admin/events/${id}/lock`)}>Zapsat role teď</button>
 			{:else if d.event.phase === 'game'}
-				<button class="danger" onclick={() => confirm('Ukončit operaci?') && act(`/admin/events/${id}/phase`, { phase: 'ended' })}>Ukončit hru</button>
+				<p>
+					Probíhá <strong>akt {d.event.act}{actNames[d.event.act] ? ` – ${actNames[d.event.act]}` : ''}</strong>
+					{#if d.event.actStartedAt}<span class="muted">(od {clock(d.event.actStartedAt)})</span>{/if}
+					· <a href={`/admin/${id}/story`}>řídit akty a mise →</a>
+				</p>
+				<button class="danger" onclick={() => confirm('Ukončit operaci? Rozdá se prémie za fragmenty.') && act(`/admin/events/${id}/phase`, { phase: 'ended' })}>Ukončit hru</button>
 			{:else if d.event.phase === 'ended'}
 				<button class="ghost" onclick={() => act(`/admin/events/${id}/phase`, { phase: 'game' })}>Znovu otevřít hru</button>
 			{/if}

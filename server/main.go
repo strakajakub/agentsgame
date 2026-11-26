@@ -106,6 +106,14 @@ func (a *App) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/accuse", a.withPlayer(a.handleAccuse))
 	mux.HandleFunc("POST /api/seduce", a.withPlayer(a.handleSeduce))
 	mux.HandleFunc("POST /api/seduced", a.withPlayer(a.handleSeduced))
+	mux.HandleFunc("POST /api/hack", a.withPlayer(a.handleHack))
+	mux.HandleFunc("POST /api/analyze", a.withPlayer(a.handleAnalyze))
+	mux.HandleFunc("POST /api/heal", a.withPlayer(a.handleHeal))
+	mux.HandleFunc("POST /api/protect", a.withPlayer(a.handleProtect))
+	mux.HandleFunc("POST /api/counterintel/reveal", a.withPlayer(a.handleReveal))
+	mux.HandleFunc("POST /api/forge", a.withPlayer(a.handleForge))
+	mux.HandleFunc("GET /api/missions", a.withPlayer(a.handleMissions))
+	mux.HandleFunc("POST /api/missions/{id}/claim", a.withPlayer(a.handleClaimMission))
 	mux.HandleFunc("GET /api/push/key", a.handlePushKey)
 	mux.HandleFunc("POST /api/push/subscribe", a.withPlayer(a.handlePushSubscribe))
 
@@ -130,6 +138,17 @@ func (a *App) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/admin/factions/{id}/money", a.withAdmin(a.handleAdminFactionMoney))
 	mux.HandleFunc("GET /api/admin/events/{id}/stickers", a.withAdmin(a.handleAdminStickers))
 	mux.HandleFunc("POST /api/admin/events/{id}/stickers", a.withAdmin(a.handleAdminCreateStickers))
+	mux.HandleFunc("GET /api/admin/events/{id}/story", a.withAdmin(a.handleAdminStory))
+	mux.HandleFunc("GET /api/admin/events/{id}/config", a.withAdmin(a.handleAdminExportConfig))
+	mux.HandleFunc("POST /api/admin/events/{id}/config", a.withAdmin(a.handleAdminImportConfig))
+	mux.HandleFunc("POST /api/admin/events/{id}/act", a.withAdmin(a.handleAdminAct))
+	mux.HandleFunc("POST /api/admin/events/{id}/beats", a.withAdmin(a.handleAdminSaveBeat))
+	mux.HandleFunc("DELETE /api/admin/beats/{id}", a.withAdmin(a.handleAdminDeleteBeat))
+	mux.HandleFunc("POST /api/admin/beats/{id}/fire", a.withAdmin(a.handleAdminFireBeat))
+	mux.HandleFunc("POST /api/admin/events/{id}/missions", a.withAdmin(a.handleAdminSaveMission))
+	mux.HandleFunc("DELETE /api/admin/missions/{id}", a.withAdmin(a.handleAdminDeleteMission))
+	mux.HandleFunc("POST /api/admin/claims/{id}", a.withAdmin(a.handleAdminClaim))
+	mux.HandleFunc("GET /api/admin/events/{id}/dashboard", a.withAdmin(a.handleAdminDashboard))
 
 	mux.HandleFunc("GET /ws", a.handleWS)
 	mux.Handle("/", spaHandler())
@@ -240,12 +259,14 @@ func spaHandler() http.Handler {
 
 // ---- Scheduler -----------------------------------------------------------------------------
 
-// scheduler delivers delayed messages, ends paralysis and closes the selection at its deadline.
+// scheduler delivers delayed messages, ends paralysis, closes the selection at its deadline
+// and runs the story (scheduled HQ posts, automatic triggers).
 // All timing lives on the server, never on a player's phone.
 func (a *App) scheduler(ctx context.Context) {
 	tick := time.NewTicker(2 * time.Second)
 	defer tick.Stop()
 	last := now()
+	ticks := 0
 	for {
 		select {
 		case <-ctx.Done():
@@ -305,6 +326,10 @@ func (a *App) scheduler(ctx context.Context) {
 				}
 			}
 		}
+
+		// Story: scheduled HQ posts every tick, automatic triggers every 10 seconds.
+		ticks++
+		a.storyTick(ticks%5 == 0)
 		last = t
 	}
 }

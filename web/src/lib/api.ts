@@ -1,7 +1,8 @@
 export class ApiError extends Error {
 	constructor(
 		public code: string,
-		public status: number
+		public status: number,
+		public detail?: string
 	) {
 		super(code);
 	}
@@ -15,6 +16,6 @@ export async function api<T = any>(path: string, body?: unknown, method?: string
 		credentials: 'same-origin'
 	});
 	const data = await res.json().catch(() => ({}));
-	if (!res.ok) throw new ApiError(data.error ?? 'error', res.status);
+	if (!res.ok) throw new ApiError(data.error ?? 'error', res.status, data.detail);
 	return data as T;
 }
