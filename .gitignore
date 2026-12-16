@@ -14,3 +14,4 @@ server/agentgame.exe
 games/*
 !games/README.md
 .superpowers/
+*.log
