@@ -7,6 +7,7 @@
 		name: string;
 		startsAt: string;
 		phase: string;
+		mode?: string;
 	}
 
 	let authed = $state<boolean | null>(null);
@@ -17,6 +18,7 @@
 	let startsAt = $state('');
 	let lang = $state('cs');
 	let minFactionSize = $state(3);
+	let mode = $state('traitors');
 	let config = $state<Record<string, unknown> | null>(null);
 	let configInfo = $state('');
 
@@ -64,8 +66,8 @@
 	async function create() {
 		error = '';
 		try {
-			const { id } = await api<{ id: number }>('/admin/events', { name, startsAt, lang, minFactionSize: Number(minFactionSize), config });
-			location.href = `/admin/${id}`;
+			const { id } = await api<{ id: number }>('/admin/events', { name, startsAt, lang, minFactionSize: Number(minFactionSize), config, mode });
+			location.href = mode === 'traitors' ? `/admin/${id}/traitors` : `/admin/${id}`;
 		} catch (e) {
 			error = configError(e);
 		}
@@ -92,7 +94,8 @@
 			<ul class="list">
 				{#each events as e (e.id)}
 					<li class="row">
-						<a class="grow" href={`/admin/${e.id}`}>{e.name}</a>
+						<a class="grow" href={e.mode === 'traitors' ? `/admin/${e.id}/traitors` : `/admin/${e.id}`}>{e.name}</a>
+						{#if e.mode === 'traitors'}<span class="badge gold">Zrádci</span>{/if}
 						<span class="muted">{e.startsAt}</span>
 						<span class="badge">{e.phase}</span>
 					</li>
@@ -108,6 +111,11 @@
 			<p class="muted">
 				{configInfo || 'Bez souboru dostane event neutrální výchozí frakce a krycí jména; příběh a mise jdou nahrát i později. Formát: docs/KONFIGURACE.md.'}
 			</p>
+			<label for="mode">Hra</label>
+			<select id="mode" bind:value={mode}>
+				<option value="traitors">Zrádci (dvě strany, soudy a vraždy)</option>
+				<option value="factions">Frakce (Operace Jmelí: role, mise, dukáty)</option>
+			</select>
 			<label for="n">Název</label>
 			<input id="n" bind:value={name} />
 			<div class="row">

@@ -127,6 +127,7 @@
 				<span class="badge gold">{d.event.phase}</span>
 			</div>
 			<div class="row">
+				{#if (d.event as any).mode === 'traitors'}<a class="btn" href={`/admin/${id}/traitors`}>🗡 Řízení hry Zrádci</a>{/if}
 				<a class="btn ghost" href={`/admin/${id}/print`} target="_blank">Tisk obálek</a>
 				<a class="btn ghost" href={`/screen/${id}`} target="_blank">Plátno</a>
 				<a class="btn ghost" href={`/public/${id}`} target="_blank">Veřejná (pro všechny)</a>

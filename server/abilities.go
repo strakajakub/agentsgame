@@ -467,7 +467,11 @@ func (a *App) handleAbilities(w http.ResponseWriter, r *http.Request, p *Player)
 			}
 			rows.Close()
 		}
-		free := freeStickers - len(stickers)
+		limit := freeStickers
+		if a.isTraitors(p.EventID) {
+			limit = trStickers
+		}
+		free := limit - len(stickers)
 		if free < 0 {
 			free = 0
 		}

@@ -165,6 +165,7 @@ func (a *App) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/admin/events/{id}/traitors/next", a.withAdmin(a.handleAdminTraitorsNext))
 	mux.HandleFunc("GET /api/admin/events/{id}/traitors", a.withAdmin(a.handleAdminTraitors))
 	mux.HandleFunc("POST /api/admin/players/{id}/life", a.withAdmin(a.handleAdminLife))
+	mux.HandleFunc("POST /api/admin/events/{id}/traitors/note", a.withAdmin(a.handleAdminTraitorsNote))
 
 	mux.HandleFunc("GET /ws", a.handleWS)
 	mux.Handle("/", spaHandler())

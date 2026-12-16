@@ -19,6 +19,10 @@ export interface Me {
 	roles: RoleRow[] | null;
 	wallet: number;
 	paralyzedUntil: number;
+	// traitors mode
+	side?: 'traitor' | 'faithful';
+	alive?: boolean;
+	fellows?: { id: number; realName: string; agentName: string; alive: boolean }[];
 }
 
 export interface EventInfo {
@@ -31,6 +35,7 @@ export interface EventInfo {
 	act: number;
 	actStartedAt: number;
 	acts: ActName[];
+	mode: 'factions' | 'traitors';
 }
 
 export const session = $state<{

@@ -236,6 +236,13 @@ CREATE TABLE IF NOT EXISTS tr_codes (
 	code     TEXT NOT NULL UNIQUE,
 	PRIMARY KEY (event_id, kind)
 );
+-- Organizer's private notes: where the posters, puzzles and the sticker box are placed.
+CREATE TABLE IF NOT EXISTS tr_notes (
+	event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	kind     TEXT NOT NULL,
+	note     TEXT NOT NULL,
+	PRIMARY KEY (event_id, kind)
+);
 CREATE TABLE IF NOT EXISTS tr_polls (
 	id         INTEGER PRIMARY KEY,
 	event_id   INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,

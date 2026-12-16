@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"sort"
 )
 
 // Public endpoints need no login: the Veřejná page anyone can open and the projected screen.
@@ -96,6 +97,14 @@ func (a *App) handleScreen(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		st["polls"] = polls
+		// The projector is open to anybody: names only, no player ids or agent keys.
+		delete(st, "agents")
+		names := []string{}
+		for _, pl := range a.living(id, "") {
+			names = append(names, pl.RealName)
+		}
+		sort.Strings(names)
+		st["alive"] = names
 		resp["traitors"] = st
 	}
 	switch ev.Phase {

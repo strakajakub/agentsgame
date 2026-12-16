@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
+	import { tr } from '$lib/traitors.svelte';
 	import { connectLive, emitTopic } from '$lib/live';
 	import { session, clockState, refreshMe, startClock } from '$lib/session.svelte';
 	import { t, countdown, actName } from '$lib/i18n.svelte';
@@ -26,7 +28,22 @@
 	const inGame = $derived(phase === 'game' || phase === 'ended');
 	const paralyzedLeft = $derived(session.me ? session.me.paralyzedUntil - clockState.now : 0);
 
-	const tabs = $derived([
+	const traitors = $derived(session.event?.mode === 'traitors');
+	// The traitors mode has its own pages; old links (and scanned QR codes) are sent there.
+	$effect(() => {
+		const path = page.url.pathname;
+		if (traitors && !path.startsWith('/app/t')) {
+			goto(path === '/app/actions' ? '/app/t/actions' + page.url.search : '/app/t', { replaceState: true });
+		}
+	});
+	const trTabs = $derived([
+		{ href: '/app/t', label: t('tr.nav.game'), show: true },
+		{ href: '/app/t/board', label: t('tr.nav.board'), show: true },
+		{ href: '/app/t/dm', label: t('tr.nav.dm'), show: true },
+		{ href: '/app/t/actions', label: t('tr.nav.actions'), show: true }
+	]);
+
+	const tabs = $derived(traitors ? trTabs : [
 		{ href: '/app', label: t('nav.dossier'), show: true },
 		{ href: '/app/selection', label: t('nav.selection'), show: !inGame },
 		{ href: '/app/actions', label: t('nav.actions'), show: inGame },
@@ -50,7 +67,9 @@
 	<header class="top">
 		<span class="title">{session.event?.name || t('app.title')}</span>
 		<span class="phase">
-			{#if phase === 'game' && session.event?.act}
+			{#if traitors && tr.state?.phase}
+				{t('tr.header', { round: tr.state.round, rounds: tr.state.rounds, phase: t('tr.phase.' + tr.state.phase) })}
+			{:else if phase === 'game' && session.event?.act}
 				{t('act.header', { n: session.event.act, name: actName(session.event.acts, session.event.act) })}
 			{:else}
 				{t('phase.' + phase)}

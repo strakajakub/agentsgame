@@ -57,7 +57,7 @@ func defaultTraitors(players int) int {
 
 var trTexts = map[string]Text{
 	"task1":        {CS: "🔗 Kolo 1 – ŘETĚZ. Najděte plakát s QR kódem. Každý smí skenovat jen jednou. Když ho těsně po sobě naskenuje dost věrných, Ústředí pravdivě odtajní, kdo se skrývá za jedním agentním jménem. Vloudí-li se mezi ně zrádce, dostanete lež.", EN: "🔗 Round 1 – THE CHAIN. Find the QR poster. Everyone may scan only once. If enough faithful scan it right after each other, HQ truthfully reveals who hides behind one agent name. If a traitor slips in, you get a lie."},
-	"task2":        {CS: "🧩 Kolo 2 – PUZZLE. Složte dvě puzzle a naskenujte je. Puzzle A: Ústředí pravdivě odtajní jednoho agenta. Puzzle B: jeden agent bude dnes v noci nedotknutelný.", EN: "🧩 Round 2 – PUZZLES. Assemble two puzzles and scan them. Puzzle A: HQ truthfully reveals one agent. Puzzle B: one agent cannot be murdered tonight."},
+	"task2":        {CS: "🧩 Kolo 2 – PUZZLE. Složte dvě puzzle a kód z každého opište do aplikace (Akce → Skener). Puzzle A: Ústředí pravdivě odtajní jednoho agenta. Puzzle B: jeden agent bude dnes v noci nedotknutelný.", EN: "🧩 Round 2 – PUZZLES. Assemble two puzzles and type the code from each into the app (Actions → Scanner). Puzzle A: HQ truthfully reveals one agent. Puzzle B: one agent cannot be murdered tonight."},
 	"task3":        {CS: "🔗 Kolo 3 – ŘETĚZ II. Plakát je tentokrát ukrytý. Pravidla stejná: každý jen jednou, věrní těsně po sobě.", EN: "🔗 Round 3 – THE CHAIN II. This time the poster is hidden. Same rules: once each, the faithful right after each other."},
 	"task4":        {CS: "🥂 Kolo 4 – OPERACE PŘÍPITKY. Připijte si na Vánoce se třemi živými hráči a oba to potvrďte v aplikaci. Když to zvládne aspoň 80 % živých, orákulum odpoví dvakrát.", EN: "🥂 Round 4 – OPERATION TOASTS. Toast to Christmas with three living players and both confirm it in the app. If at least 80% of the living make it, the oracle answers twice."},
 	"puzzle":       {CS: "🧩 Puzzle %s je složené!", EN: "🧩 Puzzle %s is complete!"},
@@ -343,10 +343,13 @@ func (a *App) enter(ev *Event, st *trStateRow, phase string) {
 		switch st.Round {
 		case 1, 3:
 			a.openPoll(ev.ID, st.Round, PollReveal, nil, false)
-			status := "✔"
-			if a.trResult(ev.ID, st.Round, "chain") != "ok" {
-				a.openPoll(ev.ID, st.Round, PollFake, nil, false)
-				status = "✘"
+			// The fake poll row is always created, so poll ids do not betray a sabotage;
+			// after a successful chain it is closed at once.
+			status := "✘"
+			fake := a.openPoll(ev.ID, st.Round, PollFake, nil, false)
+			if a.trResult(ev.ID, st.Round, "chain") == "ok" {
+				a.closePoll(&trPoll{ID: fake}, 0)
+				status = "✔"
 			}
 			a.traitorNote(ev, trText(ev.Lang, "board_chain", status, ""))
 			a.say(ev, "reward", trText(ev.Lang, "q_reveal"))
@@ -737,12 +740,41 @@ func (a *App) handleAdminTraitors(w http.ResponseWriter, r *http.Request) {
 		}
 		rows.Close()
 	}
+	notes := map[string]string{}
+	rows, err = a.db.Query("SELECT kind, note FROM tr_notes WHERE event_id = ?", id)
+	if err == nil {
+		for rows.Next() {
+			var k, v string
+			if rows.Scan(&k, &v) == nil {
+				notes[k] = v
+			}
+		}
+		rows.Close()
+	}
 	nr, np := a.nextPhase(st)
 	writeJSON(w, http.StatusOK, map[string]any{
-		"event": ev, "state": st, "players": list, "codes": codes, "results": results,
+		"event": ev, "state": st, "players": list, "codes": codes, "notes": notes, "results": results,
 		"polls": a.adminPolls(id), "task": a.adminTask(st), "next": map[string]any{"round": nr, "phase": np},
 		"defaultTraitors": defaultTraitors(len(players)), "phaseSeconds": trPhaseSeconds[st.Phase], "now": now(),
 	})
+}
+
+func (a *App) handleAdminTraitorsNote(w http.ResponseWriter, r *http.Request) {
+	id, okID := pathID(r, "id")
+	var body struct {
+		Kind string `json:"kind"`
+		Note string `json:"note"`
+	}
+	if !okID || readJSON(r, &body) != nil || body.Kind == "" || len(body.Kind) > 20 || len(body.Note) > 300 {
+		writeErr(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+	if _, err := a.db.Exec(`INSERT INTO tr_notes(event_id, kind, note) VALUES(?, ?, ?)
+		ON CONFLICT(event_id, kind) DO UPDATE SET note = excluded.note`, id, body.Kind, strings.TrimSpace(body.Note)); err != nil {
+		writeErr(w, http.StatusInternalServerError, "db")
+		return
+	}
+	ok(w)
 }
 
 // handleAdminLife lets the organizer fix mistakes: kill or revive a player by hand.

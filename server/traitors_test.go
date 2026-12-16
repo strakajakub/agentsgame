@@ -277,8 +277,12 @@ func TestTraitorPollHiddenFromFaithful(t *testing.T) {
 	if g.pollID(tr[0], PollMurder) == 0 {
 		t.Fatal("traitor does not see the murder poll")
 	}
-	if code := g.vote(f[0], PollMurder, f[1]); code != http.StatusForbidden {
+	// A hidden poll must answer exactly like a missing one (no oracle for guessing ids).
+	if code := g.vote(f[0], PollMurder, f[1]); code != http.StatusConflict {
 		t.Fatalf("faithful murder vote = %d", code)
+	}
+	if code, _ := g.do("POST", "/api/t/polls/99999/vote", f[0], map[string]any{"key": "1"}); code != http.StatusConflict {
+		t.Fatalf("missing poll = %d", code)
 	}
 	if code := g.vote(tr[0], PollMurder, tr[1]); code != http.StatusBadRequest {
 		t.Fatalf("traitors cannot murder a traitor: %d", code)
@@ -443,6 +447,12 @@ func TestChainSuccessRevealsTruth(t *testing.T) {
 	}
 	if g.pollID(g.bySide(SideTraitor)[0], PollFake) != 0 {
 		t.Fatal("no fake poll after a successful chain")
+	}
+	// ... but its row exists either way, so public poll ids look the same after a sabotage.
+	var rows int
+	g.app.db.QueryRow("SELECT COUNT(*) FROM tr_polls WHERE event_id = ? AND kind = ?", g.eventID, PollFake).Scan(&rows)
+	if rows != 1 {
+		t.Fatalf("fake poll rows = %d", rows)
 	}
 	g.allVote(PollReveal, f, f[4])
 	g.next()

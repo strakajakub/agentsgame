@@ -1,5 +1,7 @@
 // Czech and English texts in the spirit of a spy-movie parody.
 
+import { trCs, trEn } from './i18n.tr';
+
 export type Lang = 'cs' | 'en';
 export const ui = $state<{ lang: Lang }>({ lang: 'cs' });
 
@@ -618,6 +620,9 @@ const en: Dict = {
 	'err.bad_amount': 'Invalid amount.',
 	'err.error': 'Connection to HQ failed.'
 };
+
+Object.assign(cs, trCs);
+Object.assign(en, trEn);
 
 export const roleNames: Record<Lang, Record<string, [string, string]>> = {
 	cs: {

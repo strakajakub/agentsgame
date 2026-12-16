@@ -260,12 +260,10 @@ func (a *App) handleTrVote(w http.ResponseWriter, r *http.Request, p *Player) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	poll, err := scanPoll(a.db.QueryRow("SELECT "+pollCols+" FROM tr_polls WHERE id = ? AND event_id = ?", id, p.EventID))
-	if err != nil || poll.Status != "open" {
+	// A poll hidden from this player answers exactly like one that does not exist: otherwise
+	// guessing ids would tell the faithful whether the traitors have a secret poll open.
+	if err != nil || poll.Status != "open" || (pollForTraitors(poll.Kind) && p.Side != SideTraitor) {
 		writeErr(w, http.StatusConflict, "poll_closed")
-		return
-	}
-	if pollForTraitors(poll.Kind) && p.Side != SideTraitor {
-		writeErr(w, http.StatusForbidden, "forbidden")
 		return
 	}
 	if !p.Alive() {
@@ -295,7 +293,11 @@ func (a *App) handleTrVote(w http.ResponseWriter, r *http.Request, p *Player) {
 		writeErr(w, http.StatusInternalServerError, "db")
 		return
 	}
-	a.hub.publish(p.EventID, "poll", nil)
+	var audience map[int64]bool // nil = everybody
+	if pollForTraitors(poll.Kind) {
+		audience = a.traitorIDs(p.EventID)
+	}
+	a.hub.publish(p.EventID, "poll", audience)
 	ok(w)
 }
 

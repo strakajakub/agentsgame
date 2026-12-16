@@ -1,0 +1,276 @@
+<script lang="ts">
+	// Control room of a traitors game: one big button moves the game on, the rest is the truth.
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { api } from '$lib/api';
+	import { connectLive } from '$lib/live';
+	import { countdown, roleName } from '$lib/i18n.svelte';
+
+	const id = Number(page.params.id);
+	let d = $state<any>(null);
+	let now = $state(0);
+	let error = $state('');
+	let traitors = $state(0);
+	let names = $state('');
+	let announce = $state('');
+	let busy = $state(false);
+	let showTruth = $state(false);
+
+	const phaseName: Record<string, string> = {
+		'': 'před startem',
+		task: 'Úkol',
+		reward: 'Odměna (hlasování)',
+		oracle: 'Orákulum',
+		trial: 'Soud',
+		night: 'Noc',
+		ended: 'Konec hry'
+	};
+	const pollName: Record<string, string> = {
+		reveal: 'Odtajnění (Řetěz)',
+		reveal_true: 'Odtajnění (puzzle A, pravdivé)',
+		immunity: 'Nedotknutelnost (puzzle B)',
+		oracle: 'Orákulum',
+		trial: 'Soud – poprava',
+		murder: 'Zrádci – vražda',
+		fake: 'Zrádci – koho falešně označit'
+	};
+	const taskName: Record<number, string> = { 1: 'Řetěz I', 2: 'Puzzle A + B', 3: 'Řetěz II (ukrytý plakát)', 4: 'Operace Přípitky', 5: 'bez úkolu' };
+	const kindLabel: Record<string, string> = { chain1: 'Plakát Řetěz I', chain2: 'Plakát Řetěz II', puzzleA: 'Puzzle A', puzzleB: 'Puzzle B', stickers: 'Krabička s jedovými nálepkami' };
+
+	async function load() {
+		try {
+			d = await api(`/admin/events/${id}/traitors`);
+			now = d.now;
+			if (!traitors) traitors = d.defaultTraitors;
+		} catch (e: any) {
+			if (e?.status === 401) location.href = '/admin';
+			error = e?.code ?? 'error';
+		}
+	}
+
+	onMount(() => {
+		load();
+		const stop = connectLive(() => load(), id);
+		const tick = setInterval(() => (now += 1), 1000);
+		const poll = setInterval(load, 10000);
+		return () => {
+			stop();
+			clearInterval(tick);
+			clearInterval(poll);
+		};
+	});
+
+	async function act(fn: () => Promise<unknown>) {
+		error = '';
+		busy = true;
+		try {
+			await fn();
+		} catch (e: any) {
+			error = e?.code ?? 'error';
+		} finally {
+			busy = false;
+			load();
+		}
+	}
+
+	const start = () => confirm(`Spustit hru a vylosovat ${traitors} zrádce? Nejde to vrátit.`) && act(() => api(`/admin/events/${id}/traitors/start`, { traitors: Number(traitors) }));
+	const next = () => confirm(`Ukončit fázi „${phaseName[d.state.phase]}“ a pokračovat?`) && act(() => api(`/admin/events/${id}/traitors/next`, {}));
+	const addPlayers = () =>
+		act(async () => {
+			await api(`/admin/events/${id}/players`, { names });
+			names = '';
+		});
+	const say = () =>
+		act(async () => {
+			await api(`/admin/events/${id}/announce`, { body: announce });
+			announce = '';
+		});
+	const life = (p: any) =>
+		confirm(p.alive ? `Vyřadit hráče ${p.realName}?` : `Vrátit hráče ${p.realName} do hry?`) &&
+		act(() => api(`/admin/players/${p.id}/life`, { alive: !p.alive, kind: 'executed' }));
+	const cure = (p: any) => act(() => api(`/admin/players/${p.id}/paralyze`, { minutes: 0 }));
+	const saveNote = (kind: string, note: string) => act(() => api(`/admin/events/${id}/traitors/note`, { kind, note }));
+
+	const left = $derived(d ? d.state.phaseStartedAt + d.phaseSeconds - now : 0);
+	const started = $derived(!!d?.state.phase);
+	const alive = $derived((d?.players ?? []).filter((p: any) => p.alive));
+</script>
+
+<main class="page wide">
+	{#if !d}
+		<p class="muted">Načítám… {error}</p>
+	{:else}
+		<p><a href={`/admin/${id}`}>← {d.event.name}</a></p>
+		<div class="row links">
+			<a class="btn ghost" href={`/admin/${id}/print`} target="_blank">Tisk: jmenovky s QR</a>
+			<a class="btn ghost" href={`/admin/${id}/tprint`} target="_blank">Tisk: plakáty, puzzle, pravidla</a>
+			<a class="btn ghost" href={`/admin/${id}/stickers`} target="_blank">Tisk: jedové nálepky</a>
+			<a class="btn ghost" href={`/screen/${id}`} target="_blank">Plátno</a>
+		</div>
+		{#if error}<p class="error">{error}</p>{/if}
+
+		{#if !started}
+			<div class="card">
+				<h1>Příprava hry</h1>
+				<p>Hráčů: <b>{d.players.length}</b>. Po startu už hráče přidat nejde.</p>
+				<label for="names">Přidat hráče (jedno jméno na řádek)</label>
+				<textarea id="names" bind:value={names} rows="5"></textarea>
+				<button class="ghost" disabled={!names.trim() || busy} onclick={addPlayers}>Přidat</button>
+				<p class="muted">{d.players.map((p: any) => p.realName).join(', ')}</p>
+				<hr />
+				<div class="row">
+					<label for="tr">Počet zrádců</label>
+					<input id="tr" type="number" min="1" style="width: 90px" bind:value={traitors} />
+					<button disabled={busy || d.players.length < 4} onclick={start}>Spustit hru (los zrádců a schopností)</button>
+				</div>
+				<p class="muted">Doporučeno {d.defaultTraitors}. Spusťte až ve chvíli, kdy jsou všichni přihlášení a znají pravidla: startem začíná 1. kolo.</p>
+			</div>
+		{:else}
+			<div class="card main">
+				<div class="row">
+					<div class="grow">
+						<h1>Kolo {d.state.round}/5 · {phaseName[d.state.phase]}</h1>
+						<p class="muted">
+							Úkol kola: {taskName[d.state.round]}
+							{#if d.state.phase !== 'ended'}· {left > 0 ? `zbývá asi ${countdown(left)}` : 'čas vypršel'}{/if}
+						</p>
+					</div>
+					{#if d.state.phase === 'ended'}
+						<span class="badge gold big">Vyhráli {d.state.winner === 'faithful' ? 'VĚRNÍ' : 'ZRÁDCI'}</span>
+					{:else}
+						<button class="go" disabled={busy} onclick={next}>
+							Další: {phaseName[d.next.phase]}{d.next.round !== d.state.round ? ` (kolo ${d.next.round})` : ''} →
+						</button>
+					{/if}
+				</div>
+				<p>
+					Ve hře <b>{alive.length}</b>: věrných {alive.filter((p: any) => p.side === 'faithful').length}, zrádců
+					{alive.filter((p: any) => p.side === 'traitor').length}.
+				</p>
+			</div>
+
+			{#if d.task.kind === 'chain'}
+				<div class="card">
+					<h2>Řetěz {d.task.chain.ok ? '✔ povedl se' : '✘ zatím ne'}</h2>
+					<p>Potřeba {d.task.chain.need} věrných po sobě, aktuální řada {d.task.chain.streak}, skenů {d.task.chain.scans}.</p>
+					<p>
+						{#each d.task.scans as s, i (i)}
+							<span class="badge" class:red={s.side === 'traitor'}>{i + 1}. {s.realName}</span>{' '}
+						{/each}
+					</p>
+				</div>
+			{:else if d.task.kind === 'puzzle'}
+				<div class="card"><h2>Puzzle</h2><p>A: {d.task.a ? '✔ složeno' : '—'} · B: {d.task.b ? '✔ složeno' : '—'}</p></div>
+			{:else if d.task.kind === 'toasts'}
+				<div class="card"><h2>Přípitky</h2><p>Splněno má {d.task.percent} % živých (potřeba {d.task.quorum} %).</p></div>
+			{/if}
+
+			{#each d.polls as p (p.id)}
+				<div class="card">
+					<h2>{pollName[p.kind]}{p.runoff ? ' – rozstřel' : ''} · {p.votes}/{p.voters}</h2>
+					<p>
+						{#each p.tally as x (x.label)}
+							<span class="badge">{x.label}{x.label !== x.realName && showTruth ? ` (${x.realName})` : ''}: {x.votes}</span>{' '}
+						{:else}<span class="muted">zatím žádné hlasy</span>{/each}
+					</p>
+				</div>
+			{/each}
+
+			<div class="card">
+				<h2>Hlášení Ústředí (ručně)</h2>
+				<div class="row">
+					<input class="grow" bind:value={announce} maxlength="500" placeholder="Např. stopa k ukrytému plakátu…" />
+					<button disabled={!announce.trim() || busy} onclick={say}>Odeslat všem</button>
+				</div>
+			</div>
+		{/if}
+
+		<div class="card">
+			<h2>Kde co je (poznámky pro vás)</h2>
+			{#each Object.keys(kindLabel) as k (k)}
+				<div class="row note">
+					<span class="lbl">{kindLabel[k]}</span>
+					<input class="grow" value={d.notes[k] ?? ''} placeholder="umístění…" onchange={(e) => saveNote(k, (e.currentTarget as HTMLInputElement).value)} />
+				</div>
+			{/each}
+		</div>
+
+		{#if started}
+			<div class="card">
+				<div class="row">
+					<h2 class="grow">Hráči</h2>
+					<label><input type="checkbox" bind:checked={showTruth} /> ukázat strany a agentní jména (pozor na plátno!)</label>
+				</div>
+				<table>
+					<thead>
+						<tr><th>Hráč</th><th>Agent</th><th>Strana</th><th>Schopnost</th><th>Stav</th><th></th></tr>
+					</thead>
+					<tbody>
+						{#each d.players as p (p.id)}
+							<tr class:dead={!p.alive}>
+								<td>{p.realName}</td>
+								<td>{showTruth || !p.alive ? p.agentName : '•••'}</td>
+								<td class:tr={showTruth && p.side === 'traitor'}>{showTruth ? (p.side === 'traitor' ? 'ZRÁDCE' : 'věrný') : '•••'}</td>
+								<td>{showTruth && p.ability ? roleName(p.ability) : showTruth ? '—' : '•••'}</td>
+								<td>
+									{#if !p.alive}⬛ {p.deathKind === 'murdered' ? 'zavražděn' : 'popraven'}
+									{:else if p.paralyzedUntil > now}paralýza {countdown(p.paralyzedUntil - now)}
+									{:else}ve hře{/if}
+									{#if showTruth && p.immune}· 🛡{/if}
+								</td>
+								<td>
+									{#if p.alive && p.paralyzedUntil > now}<button class="ghost sm" onclick={() => cure(p)}>vyléčit</button>{/if}
+									<button class="ghost sm" onclick={() => life(p)}>{p.alive ? 'vyřadit' : 'oživit'}</button>
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{/if}
+	{/if}
+</main>
+
+<style>
+	.wide {
+		max-width: 980px;
+	}
+	.links {
+		flex-wrap: wrap;
+		margin-bottom: 12px;
+	}
+	.main {
+		border-color: var(--gold);
+	}
+	.go {
+		font-size: 1.2rem;
+		padding: 18px 22px;
+	}
+	.big {
+		font-size: 1.2rem;
+		padding: 8px 14px;
+	}
+	.dead td {
+		opacity: 0.5;
+	}
+	td.tr {
+		color: var(--red);
+		font-weight: 700;
+	}
+	.sm {
+		padding: 4px 8px;
+		font-size: 0.8rem;
+	}
+	.note {
+		margin: 6px 0;
+	}
+	.lbl {
+		width: 230px;
+		flex: none;
+	}
+	hr {
+		border: 0;
+		border-top: 1px solid var(--line);
+		margin: 14px 0;
+	}
+</style>

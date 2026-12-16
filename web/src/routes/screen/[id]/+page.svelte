@@ -13,7 +13,9 @@
 		now: number;
 		selection?: { votes: number; total: number; needed: number; counts: Record<number, number>; factionsOk: boolean };
 		scores?: { factionId: number; total: number }[];
+		traitors?: any;
 	}
+	const trPhase: Record<string, string> = { task: 'tr.phase.task', reward: 'tr.phase.reward', oracle: 'tr.phase.oracle', trial: 'tr.phase.trial', night: 'tr.phase.night', ended: 'tr.phase.ended' };
 
 	const id = Number(page.params.id);
 	let s = $state<Screen | null>(null);
@@ -43,7 +45,11 @@
 		<header>
 			<h1>{s.event.name}</h1>
 			<span class="phase">
-				{t('phase.' + s.event.phase)}{#if s.event.phase === 'game' && s.event.act} · {s.event.act}. {s.event.actName}{/if}
+				{#if s.traitors?.phase}
+					{t('tr.header', { round: s.traitors.round, rounds: s.traitors.rounds, phase: t(trPhase[s.traitors.phase]) })}
+				{:else}
+					{t('phase.' + s.event.phase)}{#if s.event.phase === 'game' && s.event.act} · {s.event.act}. {s.event.actName}{/if}
+				{/if}
 			</span>
 		</header>
 		<div class="grid">
@@ -64,7 +70,30 @@
 						{/each}
 					</ul>
 				{/if}
-				{#if s.scores}
+				{#if s.traitors?.phase}
+					{@const x = s.traitors}
+					{#if x.phase === 'ended'}
+						<p class="huge gold">{t(x.winner === 'faithful' ? 'tr.won.faithful' : 'tr.won.traitors')}</p>
+						<p>{t('tr.traitorsWere')}: {x.traitors.map((p: any) => `${p.realName} (${p.agentName})`).join(', ')}</p>
+					{:else}
+						{@const left = x.phaseStartedAt + x.phaseSeconds - now}
+						<p class="huge gold">{left > 0 ? countdown(left) : '0:00'}</p>
+						{#each x.polls as p (p.kind)}
+							<p>{t(p.kind === 'trial' && p.runoff ? 'tr.poll.trialRunoff' : 'tr.poll.' + p.kind)}<br /><b>{t('tr.poll.count', { votes: p.votes, voters: p.voters })}</b></p>
+						{/each}
+						{#if x.leaks.length}<p>🔎 {t('tr.leaks')} <b>{x.leaks.join(', ')}</b></p>{/if}
+					{/if}
+					<h2>{t('tr.alive', { n: x.alive.length })}</h2>
+					<p class="names">{x.alive.join(' · ')}</p>
+					{#if x.dead.length}
+						<h2>{t('tr.dead', { n: x.dead.length })}</h2>
+						<ul class="list names">
+							{#each x.dead as d (d.id)}
+								<li>⬛ {d.realName} = {d.agentName}{d.side ? ` · ${t(d.side === 'traitor' ? 'tr.wasTraitor' : 'tr.wasFaithful')}` : ''}</li>
+							{/each}
+						</ul>
+					{/if}
+				{:else if s.scores}
 					<h2>{t('fac.treasury')}</h2>
 					{#each s.scores as sc (sc.factionId)}
 						<div class="score">
@@ -119,6 +148,9 @@
 	}
 	.score {
 		margin: 14px 0;
+	}
+	.names {
+		font-size: 1.05rem;
 	}
 	.bar {
 		height: 12px;
