@@ -15,6 +15,8 @@
 	let announce = $state('');
 	let busy = $state(false);
 	let showTruth = $state(false);
+	let stickers = $state<{ status: string }[]>([]);
+	let stickerCount = $state(8);
 
 	const phaseName: Record<string, string> = {
 		'': 'před startem',
@@ -42,6 +44,7 @@
 			d = await api(`/admin/events/${id}/traitors`);
 			now = d.now;
 			if (!traitors) traitors = d.defaultTraitors;
+			stickers = (await api<{ stickers: { status: string }[] }>(`/admin/events/${id}/stickers`)).stickers;
 		} catch (e: any) {
 			if (e?.status === 401) location.href = '/admin';
 			error = e?.code ?? 'error';
@@ -88,6 +91,8 @@
 	const life = (p: any) =>
 		confirm(p.alive ? `Vyřadit hráče ${p.realName}?` : `Vrátit hráče ${p.realName} do hry?`) &&
 		act(() => api(`/admin/players/${p.id}/life`, { alive: !p.alive, kind: 'executed' }));
+	const remove = (p: any) => confirm(`Smazat hráče ${p.realName}?`) && act(() => api(`/admin/players/${p.id}`, undefined, 'DELETE'));
+	const makeStickers = () => act(() => api(`/admin/events/${id}/stickers`, { count: Number(stickerCount) }));
 	const cure = (p: any) => act(() => api(`/admin/players/${p.id}/paralyze`, { minutes: 0 }));
 	const saveNote = (kind: string, note: string) => act(() => api(`/admin/events/${id}/traitors/note`, { kind, note }));
 
@@ -116,7 +121,17 @@
 				<label for="names">Přidat hráče (jedno jméno na řádek)</label>
 				<textarea id="names" bind:value={names} rows="5"></textarea>
 				<button class="ghost" disabled={!names.trim() || busy} onclick={addPlayers}>Přidat</button>
-				<p class="muted">{d.players.map((p: any) => p.realName).join(', ')}</p>
+				<p>
+					{#each d.players as p (p.id)}
+						<span class="badge">{p.realName} <button class="x" title="smazat" onclick={() => remove(p)}>×</button></span>{' '}
+					{/each}
+				</p>
+				<hr />
+				<p>Jedové nálepky: <b>{stickers.length}</b> (doporučeno 2 na každých 6 hráčů a pár navíc, tedy asi {Math.ceil(d.players.length / 6) * 2 + 2}).</p>
+				<div class="row">
+					<input type="number" min="1" max="200" style="width: 90px" bind:value={stickerCount} />
+					<button class="ghost" disabled={busy} onclick={makeStickers}>Vygenerovat nálepky</button>
+				</div>
 				<hr />
 				<div class="row">
 					<label for="tr">Počet zrádců</label>
@@ -249,6 +264,13 @@
 	.big {
 		font-size: 1.2rem;
 		padding: 8px 14px;
+	}
+	.x {
+		background: none;
+		border: 0;
+		color: var(--red);
+		padding: 0 2px;
+		cursor: pointer;
 	}
 	.dead td {
 		opacity: 0.5;

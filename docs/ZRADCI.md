@@ -73,7 +73,7 @@ Plakáty a puzzle tiskněte až pro konkrétní event: kódy jsou pro každý ev
 **Den předem**
 
 1. V `/admin` založit event (hra *Zrádci*) a vložit jména hráčů, jedno na řádek. Používejte jména, pod kterými se lidé znají; podle nich se hlasuje u soudu.
-2. Vytisknout jmenovky, plakáty, puzzle, pravidla a jedové nálepky (v administraci *Nálepky „jed“ → vytvořit*, pak tisk).
+2. Na stránce řízení hry kliknout na *Vygenerovat nálepky* a pak vytisknout jmenovky, plakáty, puzzle, pravidla a jedové nálepky (odkazy jsou nahoře na téže stránce).
 3. Rozstříhat puzzle a každé dát do obálky „A“ a „B“.
 4. Zkusit si se dvěma lidmi jedno kolo na zkušebním eventu.
 
@@ -88,7 +88,7 @@ Plakáty a puzzle tiskněte až pro konkrétní event: kódy jsou pro každý ev
 **Příchod hostů**
 
 1. Každý dostane obálku se jmenovkou, naskenuje QR fotoaparátem a nechá si stránku otevřenou. Na iPhonu: Sdílet → Přidat na plochu, pak povolit notifikace.
-2. Kdo nepřišel, toho v administraci smažte ještě před startem (po startu už to nejde; pozdě příchozí se nepřidávají).
+2. Kdo nepřišel, toho na stránce řízení hry smažte křížkem u jména ještě před startem. Po startu už hráče přidat ani smazat nejde.
 3. Rozdat pravidla a 5 minut je vysvětlit. Říct, kde je krabička s jedem („vrazi vědí, co s ní“) a kde se vyzvedává černá nálepka.
 
 ## Scénář večera

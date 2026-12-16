@@ -14,10 +14,12 @@
 	const id = Number(page.params.id);
 	let eventName = $state('');
 	let cards = $state<Card[]>([]);
+	let traitors = $state(false);
 
 	onMount(async () => {
-		const d = await api<{ event: { name: string }; players: { realName: string; agentCode: string; token: string }[] }>(`/admin/events/${id}`);
+		const d = await api<{ event: { name: string; mode?: string }; players: { realName: string; agentCode: string; token: string }[] }>(`/admin/events/${id}`);
 		eventName = d.event.name;
+		traitors = d.event.mode === 'traitors';
 		cards = await Promise.all(
 			d.players.map(async (p) => {
 				const url = `${location.origin}/join/${p.token}`;
@@ -47,7 +49,8 @@
 				<li>Nikomu kartičku neukazujte. Ústředí vás sleduje.</li>
 			</ol>
 			<footer>
-				<span>Agentní kód: <strong class="mono">{c.agentCode}</strong></span>
+				<!-- In the traitors game nothing printed may tie a person to an agent. -->
+				{#if traitors}<span>Vstupenka do hry</span>{:else}<span>Agentní kód: <strong class="mono">{c.agentCode}</strong></span>{/if}
 				<span class="name">{c.realName}</span>
 			</footer>
 		</article>
