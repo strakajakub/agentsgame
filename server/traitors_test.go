@@ -902,3 +902,31 @@ func TestTraitorsFullGame(t *testing.T) {
 		}
 	}
 }
+
+func TestTraitorsWinIsAnnounced(t *testing.T) {
+	g := newTraitorGame(t, 5, 2)
+	g.toPhase(PhaseNight)
+	g.allVote(PollMurder, g.bySide(SideTraitor), g.bySide(SideFaithful)[0])
+	g.next()
+	post := g.lastPost("🏁")
+	if !strings.Contains(post, "Vyhráli ZRÁDCI") || strings.Contains(post, "%!") {
+		t.Fatalf("end announcement = %q", post)
+	}
+}
+
+func TestRunoffRestartsCountdown(t *testing.T) {
+	g := newTraitorGame(t, 12, 2)
+	g.toPhase(PhaseTrial)
+	f := g.bySide(SideFaithful)
+	g.vote(f[0], PollTrial, f[2])
+	g.vote(f[1], PollTrial, f[3])
+	if _, err := g.app.db.Exec("UPDATE tr_state SET phase_started_at = phase_started_at - 1000 WHERE event_id = ?", g.eventID); err != nil {
+		t.Fatal(err)
+	}
+	if ph := g.next(); ph != PhaseTrial {
+		t.Fatalf("phase = %s", ph)
+	}
+	if st := g.app.trState(g.eventID); now()-st.StartedAt > 5 {
+		t.Fatalf("runoff countdown not restarted: started %d s ago", now()-st.StartedAt)
+	}
+}

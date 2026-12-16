@@ -402,7 +402,9 @@ func (a *App) advance(eventID int64) (string, error) {
 		a.enter(ev, st, PhaseTrial)
 	case PhaseTrial:
 		if !a.resolveTrial(ev, st) {
-			a.trPublish(eventID) // a runoff was opened
+			// A runoff was opened: the countdown starts again.
+			_, _ = a.db.Exec("UPDATE tr_state SET phase_started_at = ? WHERE event_id = ?", now(), eventID)
+			a.trPublish(eventID)
 			return PhaseTrial, nil
 		}
 		if a.checkEnd(ev, st, st.Round >= trRounds) {
@@ -551,7 +553,11 @@ func (a *App) endTraitors(ev *Event, st *trStateRow, winner string) {
 	for _, t := range a.allTraitors(ev.ID) {
 		names = append(names, fmt.Sprintf("%s (%s)", t.RealName, t.AgentName))
 	}
-	a.say(ev, "end_"+winner+"s"[:0]+map[string]string{SideFaithful: "", SideTraitor: ""}[winner], strings.Join(names, ", "))
+	key := "end_faithful"
+	if winner == SideTraitor {
+		key = "end_traitors"
+	}
+	a.say(ev, key, strings.Join(names, ", "))
 	a.trPublish(ev.ID)
 	a.hub.publish(ev.ID, "event", nil)
 	a.hub.publish(ev.ID, "me", nil)
