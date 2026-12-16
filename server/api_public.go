@@ -86,6 +86,18 @@ func (a *App) handleScreen(w http.ResponseWriter, r *http.Request) {
 			"act": ev.Act, "actName": ev.ActName(ev.Act, ev.Lang)},
 		"factions": factions, "messages": msgs, "now": now(),
 	}
+	if ev.Mode == ModeTraitors {
+		resp["mode"] = ModeTraitors
+		st := a.publicState(ev)
+		polls := []map[string]any{}
+		for _, p := range a.adminPolls(id) {
+			if !pollForTraitors(p["kind"].(string)) {
+				polls = append(polls, map[string]any{"kind": p["kind"], "votes": p["votes"], "voters": p["voters"], "runoff": p["runoff"]})
+			}
+		}
+		st["polls"] = polls
+		resp["traitors"] = st
+	}
 	switch ev.Phase {
 	case "selection":
 		if st, err := loadSelectionStatus(a.db, ev); err == nil {

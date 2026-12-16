@@ -71,6 +71,9 @@ func (a *App) paralyze(p *Player) (bool, error) {
 		return false, nil
 	}
 	until := now() + paralysisSeconds
+	if a.isTraitors(p.EventID) {
+		until = now() + trParalysisSeconds
+	}
 	if p.ParalyzedUntil > until {
 		until = p.ParalyzedUntil
 	}
@@ -173,6 +176,18 @@ func (a *App) handleScan(w http.ResponseWriter, r *http.Request, p *Player) {
 		return
 	}
 	code := normalizeCode(body.Code)
+	traitors := a.isTraitors(p.EventID)
+	if traitors {
+		// No identity cards and no missions here; T codes are chain posters and puzzles.
+		switch {
+		case strings.HasPrefix(code, "T"):
+			a.scanTraitorCode(w, p, code)
+			return
+		case strings.HasPrefix(code, "M"), strings.HasPrefix(code, "A"), strings.HasPrefix(code, "F"):
+			writeJSON(w, http.StatusOK, map[string]any{"kind": "unknown"})
+			return
+		}
+	}
 	switch {
 	case strings.HasPrefix(code, "M"):
 		a.scanMission(w, p, code)
@@ -199,7 +214,12 @@ func (a *App) handleScan(w http.ResponseWriter, r *http.Request, p *Player) {
 		var claimed int64
 		_ = a.db.QueryRow("SELECT COUNT(*) FROM stickers WHERE assassin_id = ?", p.ID).Scan(&claimed)
 		var cost int64
-		if claimed >= freeStickers {
+		if traitors {
+			if claimed >= trStickers {
+				writeErr(w, http.StatusConflict, "no_stickers")
+				return
+			}
+		} else if claimed >= freeStickers {
 			cost = stickerPrice
 			if err := a.moveMoney(p.EventID, "wallet", p.ID, "bank", 0, cost, "jed"); err != nil {
 				if errors.Is(err, errInsufficient) {
@@ -251,7 +271,7 @@ func (a *App) handleStickerResolve(w http.ResponseWriter, r *http.Request, p *Pl
 
 	if !body.OnMe {
 		var bonus int64
-		if s.Status == "armed" && s.ReporterID == 0 {
+		if s.Status == "armed" && s.ReporterID == 0 && !a.isTraitors(p.EventID) {
 			bonus = stickerReportGift
 			_, _ = a.db.Exec("UPDATE stickers SET status = 'reported', reporter_id = ? WHERE id = ?", p.ID, s.ID)
 			_ = a.moveMoney(p.EventID, "bank", 0, "wallet", p.ID, bonus, "nahlášení jedu")
@@ -296,6 +316,10 @@ func (a *App) handleAccuse(w http.ResponseWriter, r *http.Request, p *Player) {
 	}
 	if err := readJSON(r, &body); err != nil {
 		writeErr(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+	if a.isTraitors(p.EventID) { // nobody gets "convicted" in the traitors mode
+		writeErr(w, http.StatusNotFound, "not_found")
 		return
 	}
 	if !a.gameActionAllowed(w, p) {

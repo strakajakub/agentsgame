@@ -221,6 +221,80 @@ CREATE TABLE IF NOT EXISTS triggers_fired (
 	PRIMARY KEY (event_id, key)
 );
 
+-- ---- Traitors mode --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS tr_state (
+	event_id         INTEGER PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE,
+	round            INTEGER NOT NULL DEFAULT 1,
+	phase            TEXT NOT NULL,          -- task | reward | oracle | trial | night | ended
+	phase_started_at INTEGER NOT NULL,
+	need             INTEGER NOT NULL DEFAULT 0, -- chain: faithful scans in a row needed this round
+	winner           TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS tr_codes (
+	event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	kind     TEXT NOT NULL,                  -- chain1 | chain2 | puzzleA | puzzleB
+	code     TEXT NOT NULL UNIQUE,
+	PRIMARY KEY (event_id, kind)
+);
+CREATE TABLE IF NOT EXISTS tr_polls (
+	id         INTEGER PRIMARY KEY,
+	event_id   INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	round      INTEGER NOT NULL,
+	kind       TEXT NOT NULL,
+	status     TEXT NOT NULL DEFAULT 'open',
+	candidates TEXT NOT NULL DEFAULT '',     -- comma separated player ids; empty = default for the kind
+	runoff     INTEGER NOT NULL DEFAULT 0,
+	result_id  INTEGER,
+	created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tr_votes (
+	poll_id   INTEGER NOT NULL REFERENCES tr_polls(id) ON DELETE CASCADE,
+	voter_id  INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	target_id INTEGER NOT NULL,
+	PRIMARY KEY (poll_id, voter_id)
+);
+CREATE TABLE IF NOT EXISTS tr_chain_scans (
+	id        INTEGER PRIMARY KEY,
+	event_id  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	round     INTEGER NOT NULL,
+	player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	at        INTEGER NOT NULL,
+	UNIQUE(event_id, round, player_id)
+);
+CREATE TABLE IF NOT EXISTS tr_results (
+	event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	round    INTEGER NOT NULL,
+	key      TEXT NOT NULL,
+	value    TEXT NOT NULL,
+	PRIMARY KEY (event_id, round, key)
+);
+CREATE TABLE IF NOT EXISTS tr_toasts (
+	event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	a_id     INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	b_id     INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	PRIMARY KEY (event_id, a_id, b_id)
+);
+CREATE TABLE IF NOT EXISTS tr_immunity (
+	event_id  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	round     INTEGER NOT NULL,
+	player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	source    TEXT NOT NULL,                 -- puzzle | medic
+	PRIMARY KEY (event_id, round, player_id)
+);
+CREATE TABLE IF NOT EXISTS tr_leaks (
+	event_id  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	PRIMARY KEY (event_id, player_id)
+);
+CREATE TABLE IF NOT EXISTS dm_messages (
+	id         INTEGER PRIMARY KEY,
+	event_id   INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	from_id    INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	to_id      INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	body       TEXT NOT NULL,
+	created_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS push_subs (
 	id        INTEGER PRIMARY KEY,
 	player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
@@ -248,6 +322,11 @@ func openDB(path string) (*sql.DB, error) {
 		"ALTER TABLE events ADD COLUMN act_started_at INTEGER",
 		"ALTER TABLE ability_uses ADD COLUMN target_faction_id INTEGER",
 		"ALTER TABLE events ADD COLUMN config TEXT", // game settings (JSON): act names, code names, trigger texts
+		"ALTER TABLE events ADD COLUMN mode TEXT NOT NULL DEFAULT 'factions'", // factions | traitors
+		"ALTER TABLE players ADD COLUMN side TEXT",                             // traitors mode: traitor | faithful
+		"ALTER TABLE players ADD COLUMN dead_at INTEGER",
+		"ALTER TABLE players ADD COLUMN death_kind TEXT", // executed | murdered
+		"ALTER TABLE players ADD COLUMN medic_shield_used INTEGER NOT NULL DEFAULT 0",
 	} {
 		_, _ = db.Exec(m)
 	}

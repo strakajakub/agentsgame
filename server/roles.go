@@ -209,7 +209,11 @@ func (a *App) handleHeal(w http.ResponseWriter, r *http.Request, p *Player) {
 		reward *= 2
 	}
 	_, _ = a.db.Exec("UPDATE players SET paralyzed_until = NULL WHERE id = ?", target.ID)
-	_ = a.moveMoney(p.EventID, "bank", 0, "wallet", p.ID, reward, "léčba")
+	if a.isTraitors(p.EventID) {
+		reward = 0
+	} else {
+		_ = a.moveMoney(p.EventID, "bank", 0, "wallet", p.ID, reward, "léčba")
+	}
 	a.logUse(p.EventID, p.ID, RoleMedic, target.ID, "healed")
 	a.hub.publishTo(p.EventID, "me", target.ID)
 	a.hub.publishTo(p.EventID, "money", p.ID)

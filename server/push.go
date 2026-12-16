@@ -18,6 +18,22 @@ type Push struct {
 }
 
 var pushTexts = map[string]map[string][2]string{
+	"notify.tr": {
+		"cs": {"Ústředí: hra pokračuje", "Začala další fáze. Otevřete aplikaci."},
+		"en": {"HQ: the game moves on", "A new phase has begun. Open the app."},
+	},
+	"notify.dead": {
+		"cs": {"Jste mimo hru", "Vyzvedněte si černou nálepku. Dál už jen mlčte a bavte se."},
+		"en": {"You are out", "Collect your black sticker. Keep quiet and enjoy the party."},
+	},
+	"notify.dm": {
+		"cs": {"Soukromá zpráva", "Někdo z agentů vám píše."},
+		"en": {"Private message", "An agent wrote to you."},
+	},
+	"notify.traitors": {
+		"cs": {"Nová zpráva", "Podívejte se do aplikace."},
+		"en": {"New message", "Check the app."},
+	},
 	"notify.locked": {
 		"cs": {"Ústředí: role zapsány", "Výběr skončil. Otevřete svou složku, agente."},
 		"en": {"HQ: roles assigned", "Selection is over. Open your dossier, agent."},

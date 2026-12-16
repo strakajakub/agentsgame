@@ -58,6 +58,11 @@ func createEvent(db *sql.DB, c *GameConfig) (int64, error) {
 			return 0, err
 		}
 	}
+	if c.Mode == ModeTraitors {
+		if _, err := tx.Exec("UPDATE events SET mode = ? WHERE id = ?", ModeTraitors, id); err != nil {
+			return 0, err
+		}
+	}
 	if err := insertFactions(tx, id, factions); err != nil {
 		return 0, err
 	}

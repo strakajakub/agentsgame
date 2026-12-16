@@ -30,6 +30,7 @@ func (a *App) handleAdminCreateEvent(w http.ResponseWriter, r *http.Request) {
 		Lang           string          `json:"lang"`
 		MinFactionSize int             `json:"minFactionSize"`
 		Config         json.RawMessage `json:"config"` // optional game configuration (see config.go)
+		Mode           string          `json:"mode"`
 	}
 	if err := readJSONLimit(r, &body, 1<<20); err != nil {
 		writeErr(w, http.StatusBadRequest, "bad_request")
@@ -55,6 +56,9 @@ func (a *App) handleAdminCreateEvent(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.MinFactionSize > 0 {
 		cfg.MinFactionSize = body.MinFactionSize
+	}
+	if body.Mode == ModeTraitors {
+		cfg.Mode = ModeTraitors
 	}
 	if cfg.Name == "" {
 		writeErr(w, http.StatusBadRequest, "bad_request")

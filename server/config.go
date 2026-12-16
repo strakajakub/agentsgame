@@ -75,6 +75,7 @@ type GameConfig struct {
 	Missions       []MissionConfig `json:"missions,omitempty"`
 	Triggers       map[string]Text `json:"triggers,omitempty"`
 	Players        []string        `json:"players,omitempty"`
+	Mode           string          `json:"mode,omitempty"` // factions (default) | traitors
 }
 
 // EventSettings is the part of the configuration kept with the event (the rest goes to tables).

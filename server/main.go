@@ -150,6 +150,22 @@ func (a *App) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/admin/claims/{id}", a.withAdmin(a.handleAdminClaim))
 	mux.HandleFunc("GET /api/admin/events/{id}/dashboard", a.withAdmin(a.handleAdminDashboard))
 
+	// traitors mode
+	mux.HandleFunc("GET /api/t/state", a.withPlayer(a.handleTrState))
+	mux.HandleFunc("GET /api/t/polls", a.withPlayer(a.handleTrPolls))
+	mux.HandleFunc("POST /api/t/polls/{id}/vote", a.withPlayer(a.handleTrVote))
+	mux.HandleFunc("POST /api/t/toast", a.withPlayer(a.handleTrToast))
+	mux.HandleFunc("POST /api/t/shield", a.withPlayer(a.handleShield))
+	mux.HandleFunc("GET /api/t/dm", a.withPlayer(a.handleDMThreads))
+	mux.HandleFunc("GET /api/t/dm/{ak}", a.withPlayer(a.handleDMGet))
+	mux.HandleFunc("POST /api/t/dm/{ak}", a.withPlayer(a.handleDMPost))
+	mux.HandleFunc("GET /api/t/traitors/messages", a.withPlayer(a.handleTraitorBoard))
+	mux.HandleFunc("POST /api/t/traitors/messages", a.withPlayer(a.handleTraitorBoardPost))
+	mux.HandleFunc("POST /api/admin/events/{id}/traitors/start", a.withAdmin(a.handleAdminTraitorsStart))
+	mux.HandleFunc("POST /api/admin/events/{id}/traitors/next", a.withAdmin(a.handleAdminTraitorsNext))
+	mux.HandleFunc("GET /api/admin/events/{id}/traitors", a.withAdmin(a.handleAdminTraitors))
+	mux.HandleFunc("POST /api/admin/players/{id}/life", a.withAdmin(a.handleAdminLife))
+
 	mux.HandleFunc("GET /ws", a.handleWS)
 	mux.Handle("/", spaHandler())
 }

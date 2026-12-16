@@ -22,16 +22,17 @@ type Event struct {
 	Act               int    `json:"act"`          // 0 before the game, then 1..number of acts
 	ActStartedAt      int64  `json:"actStartedAt"` // unix time the current act began
 	Acts              []Text `json:"acts"`         // act names from the game configuration
+	Mode              string `json:"mode"`         // factions | traitors
 
 	settings *EventSettings
 }
 
-const eventCols = "id, name, starts_at, phase, lang, min_faction_size, COALESCE(selection_deadline, 0), act, COALESCE(act_started_at, 0), COALESCE(config, '')"
+const eventCols = "id, name, starts_at, phase, lang, min_faction_size, COALESCE(selection_deadline, 0), act, COALESCE(act_started_at, 0), COALESCE(config, ''), mode"
 
 func scanEvent(s scanner) (*Event, error) {
 	e := &Event{}
 	var raw string
-	if err := s.Scan(&e.ID, &e.Name, &e.StartsAt, &e.Phase, &e.Lang, &e.MinFactionSize, &e.SelectionDeadline, &e.Act, &e.ActStartedAt, &raw); err != nil {
+	if err := s.Scan(&e.ID, &e.Name, &e.StartsAt, &e.Phase, &e.Lang, &e.MinFactionSize, &e.SelectionDeadline, &e.Act, &e.ActStartedAt, &raw, &e.Mode); err != nil {
 		return nil, err
 	}
 	e.settings = parseSettings(raw)
@@ -111,16 +112,22 @@ type Player struct {
 	Chief          bool
 	Wallet         int64
 	ParalyzedUntil int64
+	Side           string // traitors mode: traitor | faithful
+	DeadAt         int64
+	DeathKind      string // executed | murdered
 }
 
-const playerCols = "id, event_id, real_name, token, agent_name, agent_code, lang, COALESCE(faction_id, 0), COALESCE(shown_faction_id, 0), chief, wallet, COALESCE(paralyzed_until, 0)"
+// Alive is false for executed and murdered players of the traitors mode.
+func (p *Player) Alive() bool { return p.DeadAt == 0 }
+
+const playerCols = "id, event_id, real_name, token, agent_name, agent_code, lang, COALESCE(faction_id, 0), COALESCE(shown_faction_id, 0), chief, wallet, COALESCE(paralyzed_until, 0), COALESCE(side, ''), COALESCE(dead_at, 0), COALESCE(death_kind, '')"
 
 type scanner interface{ Scan(dest ...any) error }
 
 func scanPlayer(s scanner) (*Player, error) {
 	p := &Player{}
 	err := s.Scan(&p.ID, &p.EventID, &p.RealName, &p.Token, &p.AgentName, &p.AgentCode, &p.Lang,
-		&p.FactionID, &p.ShownFactionID, &p.Chief, &p.Wallet, &p.ParalyzedUntil)
+		&p.FactionID, &p.ShownFactionID, &p.Chief, &p.Wallet, &p.ParalyzedUntil, &p.Side, &p.DeadAt, &p.DeathKind)
 	if err != nil {
 		return nil, err
 	}

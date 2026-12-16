@@ -61,6 +61,18 @@ func (a *App) handleMe(w http.ResponseWriter, r *http.Request, p *Player) {
 		// Only the double agent himself learns which faction he really serves.
 		me["realFactionId"] = p.FactionID
 	}
+	if ev.Mode == ModeTraitors {
+		me["side"], me["alive"], me["deathKind"] = p.Side, p.Alive(), p.DeathKind
+		if p.Side == SideTraitor {
+			fellows := []map[string]any{}
+			for _, t := range a.allTraitors(p.EventID) {
+				if t.ID != p.ID {
+					fellows = append(fellows, map[string]any{"id": t.ID, "realName": t.RealName, "agentName": t.AgentName, "alive": t.Alive()})
+				}
+			}
+			me["fellows"] = fellows
+		}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"me": me, "event": ev, "factions": factions, "now": now()})
 }
 
@@ -428,6 +440,10 @@ func (a *App) handlePostPublic(w http.ResponseWriter, r *http.Request, p *Player
 		writeErr(w, http.StatusConflict, "wrong_phase")
 		return
 	}
+	if !p.Alive() {
+		writeErr(w, http.StatusLocked, "dead")
+		return
+	}
 	if p.Paralyzed() {
 		writeErr(w, http.StatusLocked, "paralyzed")
 		return
@@ -435,6 +451,10 @@ func (a *App) handlePostPublic(w http.ResponseWriter, r *http.Request, p *Player
 	text, valid := cleanBody(body.Body, 500)
 	if !valid {
 		writeErr(w, http.StatusBadRequest, "bad_body")
+		return
+	}
+	if ev.Mode == ModeTraitors && body.Signature != "anon" && body.Signature != "agent" {
+		writeErr(w, http.StatusBadRequest, "bad_signature")
 		return
 	}
 	var sigFaction any
@@ -569,6 +589,10 @@ func (a *App) gameActionAllowed(w http.ResponseWriter, p *Player) bool {
 	ev, err := loadEvent(a.db, p.EventID)
 	if err != nil || ev.Phase != "game" {
 		writeErr(w, http.StatusConflict, "wrong_phase")
+		return false
+	}
+	if !p.Alive() {
+		writeErr(w, http.StatusLocked, "dead")
 		return false
 	}
 	if p.Paralyzed() {

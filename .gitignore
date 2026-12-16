@@ -13,3 +13,4 @@ server/agentgame.exe
 # Configurations of concrete games stay local (see docs/KONFIGURACE.md)
 games/*
 !games/README.md
+.superpowers/
