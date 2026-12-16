@@ -2,6 +2,8 @@
 
 Mobilní webová aplikace (PWA) pro celovečerní agentní hru: frakce, tajné role, mise, příběh v aktech a ekonomika s dukáty. Engine je obecný a konkrétní hru (frakce, krycí jména, akty, hlášení, mise, hráči) nahrává Řídicí jako JSON konfiguraci, viz [docs/KONFIGURACE.md](docs/KONFIGURACE.md).
 
+Aplikace umí dvě hry: **Frakce** (původní, popsaná níže) a **Zrádci** (dvě tajné strany, soudy a noční vraždy), viz [docs/ZRADCI.md](docs/ZRADCI.md) – pravidla, seznam věcí k tisku, postup organizátora a nasazení.
+
 - **Frontend:** SvelteKit (Svelte 5) jako SPA, `web/`
 - **Backend:** Go, SQLite (modernc, bez CGO), WebSocket, Web Push, `server/`
 - Frontend se při buildu zapíše do `server/static` a Go ho vloží do binárky → nasazuje se **jeden soubor + jeden soubor databáze**.
