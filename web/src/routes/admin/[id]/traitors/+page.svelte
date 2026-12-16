@@ -99,6 +99,37 @@
 	const cure = (p: any) => act(() => api(`/admin/players/${p.id}/paralyze`, { minutes: 0 }));
 	const saveNote = (kind: string, note: string) => act(() => api(`/admin/events/${id}/traitors/note`, { kind, note }));
 
+	// What the organizer should do right now, and what the big button will cause.
+	const todo = $derived.by(() => {
+		if (!d) return [];
+		const r = d.state.round;
+		switch (d.state.phase) {
+			case 'task':
+				return [
+					r === 1 ? 'Řekněte, kde visí plakát Řetěz I. Hráči se domlouvají, kdo půjde do řady, a skenují.' : '',
+					r === 2 ? 'Dejte obálky s puzzle A a B na dva stoly. Složené puzzle ukáže kód, který hráč opíše do aplikace.' : '',
+					r === 3 ? 'Plakát Řetěz II je ukrytý. Pošlete k němu stopu přes Hlášení Ústředí níže.' : '',
+					r === 4 ? 'Vyzvěte všechny k přípitku. Každý si připije se třemi lidmi a oba to potvrdí v aplikaci.' : '',
+					'Úkol běží, dokud ho neukončíte. Tlačítko „Další“ ho uzavře a otevře hlasování o odměně. Nesplněný úkol znamená žádnou odměnu (u Řetězu lživé odtajnění).'
+				];
+			case 'reward':
+				return ['Hráči v aplikaci hlasují o agentním jménu. Počkejte, až odhlasuje většina (počet vidíte níže).', 'Tlačítko „Další“ hlasování uzavře a Ústředí samo vyhlásí výsledek na Veřejné.'];
+			case 'oracle':
+				return ['Hráči hlasují, na kterého agenta se zeptat orákula.', 'Tlačítko „Další“ zveřejní pravdivou odpověď a zahájí soud.'];
+			case 'trial':
+				return [
+					'Svolejte všechny k debatě nahlas (asi 10 minut), pak vyzvěte k hlasování v aplikaci.',
+					'Tlačítko „Další“ popraví hráče s nejvíc hlasy. Při shodě se otevře rozstřel a tlačítko stisknete ještě jednou.',
+					'Popravenému dejte černou nálepku. Aplikace sama oznámí jeho agentní jméno a stranu.'
+				];
+			case 'night':
+				return ['Zrádci tajně hlasují o oběti (průběh vidíte níže). Ostatní mají volno.', 'Tlačítko „Další“ oznámí oběť a stopu a zahájí další kolo. Oběti dejte černou nálepku.'];
+			case 'ended':
+				return ['Hra skončila. Výsledek a jména zrádců jsou na Veřejné i na plátně.'];
+		}
+		return [];
+	});
+
 	const left = $derived(d ? d.state.phaseStartedAt + d.phaseSeconds - now : 0);
 	const started = $derived(!!d?.state.phase);
 	const alive = $derived((d?.players ?? []).filter((p: any) => p.alive));
@@ -120,6 +151,16 @@
 		{#if !started}
 			<div class="card">
 				<h1>Příprava hry</h1>
+				<div class="todo">
+					<b>Postup:</b>
+					<ol>
+						<li>Vložte jména hráčů a kliknutím na jméno označte přání (🗡 zrádce, 🛡 věrný).</li>
+						<li>Vygenerujte jedové nálepky a vytiskněte vše z odkazů nahoře. Jmenovky s QR tiskněte až po zapsání všech hráčů.</li>
+						<li>Rozmístěte plakáty, puzzle a krabičku s jedem a zapište dole, kde co je.</li>
+						<li>Rozdejte jmenovky, nechte hráče naskenovat QR a vysvětlete pravidla.</li>
+						<li>Zkontrolujte počet zrádců a spusťte hru. Tím začíná 1. kolo.</li>
+					</ol>
+				</div>
 				<p>Hráčů: <b>{d.players.length}</b>. Po startu už hráče přidat nejde.</p>
 				<label for="names">Přidat hráče (jedno jméno na řádek)</label>
 				<textarea id="names" bind:value={names} rows="5"></textarea>
@@ -169,6 +210,12 @@
 						</button>
 					{/if}
 				</div>
+				<div class="todo">
+					<b>Co teď:</b>
+					<ul>
+						{#each todo.filter(Boolean) as x (x)}<li>{x}</li>{/each}
+					</ul>
+				</div>
 				<p>
 					Ve hře <b>{alive.length}</b>: věrných {alive.filter((p: any) => p.side === 'faithful').length}, zrádců
 					{alive.filter((p: any) => p.side === 'traitor').length}.
@@ -178,6 +225,7 @@
 			{#if d.task.kind === 'chain'}
 				<div class="card">
 					<h2>Řetěz {d.task.chain.ok ? '✔ povedl se' : '✘ zatím ne'}</h2>
+					<p class="help">Pořadí skenů. Červeně je zrádce: ten řadu věrných přeruší. Jakmile se řada jednou povede, už ji nic nezkazí. Tohle vidíte jen vy a zrádci.</p>
 					<p>Potřeba {d.task.chain.need} věrných po sobě, aktuální řada {d.task.chain.streak}, skenů {d.task.chain.scans}.</p>
 					<p>
 						{#each d.task.scans as s, i (i)}
@@ -194,6 +242,7 @@
 			{#each d.polls as p (p.id)}
 				<div class="card">
 					<h2>{pollName[p.kind]}{p.runoff ? ' – rozstřel' : ''} · {p.votes}/{p.voters}</h2>
+					<p class="help">Odhlasovalo {p.votes} z {p.voters} oprávněných. Průběžné počty vidíte vy (u tajných hlasování zrádců i zrádci); hlasování uzavře tlačítko „Další“.</p>
 					<p>
 						{#each p.tally as x (x.label)}
 							<span class="badge">{x.label}{x.label !== x.realName && showTruth ? ` (${x.realName})` : ''}: {x.votes}</span>{' '}
@@ -204,6 +253,7 @@
 
 			<div class="card">
 				<h2>Hlášení Ústředí (ručně)</h2>
+				<p class="help">Zpráva se objeví všem na Veřejné a na plátně, podepsaná Ústředím. Hodí se na stopy a organizační pokyny.</p>
 				<div class="row">
 					<input class="grow" bind:value={announce} maxlength="500" placeholder="Např. stopa k ukrytému plakátu…" />
 					<button disabled={!announce.trim() || busy} onclick={say}>Odeslat všem</button>
@@ -213,6 +263,7 @@
 
 		<div class="card">
 			<h2>Kde co je (poznámky pro vás)</h2>
+			<p class="help">Jen pro vás, hráči to nevidí. Ukládá se samo po opuštění pole.</p>
 			{#each Object.keys(kindLabel) as k (k)}
 				<div class="row note">
 					<span class="lbl">{kindLabel[k]}</span>
@@ -227,6 +278,10 @@
 					<h2 class="grow">Hráči</h2>
 					<label><input type="checkbox" bind:checked={showTruth} /> ukázat strany a agentní jména (pozor na plátno!)</label>
 				</div>
+				<p class="help">
+					Skutečná pravda o hře. Strany a agentní jména jsou skryté, dokud nezaškrtnete políčko vpravo: nezapínejte ho, když vám někdo kouká přes rameno.
+					„Vyřadit“ a „oživit“ jsou jen pro opravu omylu, běžně hráče vyřazuje hlasování.
+				</p>
 				<table>
 					<thead>
 						<tr><th>Hráč</th><th>Agent</th><th>Strana</th><th>Schopnost</th><th>Stav</th><th></th></tr>
@@ -267,6 +322,17 @@
 	}
 	.main {
 		border-color: var(--gold);
+	}
+	.todo {
+		background: rgba(212, 175, 55, 0.08);
+		border-radius: 8px;
+		padding: 10px 14px;
+		margin: 10px 0;
+	}
+	.todo ul,
+	.todo ol {
+		margin: 6px 0 0;
+		padding-left: 20px;
 	}
 	.go {
 		font-size: 1.2rem;

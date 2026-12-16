@@ -91,6 +91,8 @@
 <main class="page">
 	{#if !open}
 		<h1>{t('tr.dm.title')}</h1>
+		<p class="help">ℹ️ {t('tr.help.dm')}</p>
+		{#if isTraitor}<p class="help">🗡 {t('tr.help.dmTraitor')}</p>{/if}
 		{#if canWrite}
 			<div class="card row">
 				<select class="grow" bind:value={pick} aria-label={t('tr.dm.new')}>
@@ -124,6 +126,7 @@
 	{:else}
 		<button class="ghost" onclick={() => (open = '')}>{t('tr.dm.back')}</button>
 		<h1>{open === '*' ? t('tr.tb.title') : openName}</h1>
+		{#if open === '*'}<p class="help">ℹ️ {t('tr.help.tb')}</p>{/if}
 
 		{#if open === '*'}
 			{#if chain && tr.state?.phase === 'task'}

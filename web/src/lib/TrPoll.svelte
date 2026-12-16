@@ -23,6 +23,7 @@
 
 <div class="card poll" class:secret={poll.kind === 'murder' || poll.kind === 'fake'}>
 	<h2>{t(pollTitle(poll))}</h2>
+	<p class="help">ℹ️ {t('tr.help.poll.' + poll.kind)}{poll.kind === 'murder' || poll.kind === 'fake' ? '' : ' ' + t('tr.help.poll.common')}</p>
 	<div class="options">
 		{#each poll.candidates as c (c.key)}
 			<button class="opt" class:mine={poll.myVote === c.key} disabled={busy || !poll.canVote} onclick={() => vote(c.key)}>

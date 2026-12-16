@@ -45,6 +45,7 @@
 
 <main class="page">
 	<h1>{t('pub.title')}</h1>
+	<p class="help">ℹ️ {t('tr.help.board')}</p>
 	{#if canPost}
 		<div class="card">
 			<textarea bind:value={body} maxlength="500" placeholder={t('tr.board.placeholder')}></textarea>

@@ -89,6 +89,7 @@
 				<span class="badge gold">{st.round}/{st.rounds}</span>
 			</div>
 			<p>{instruction}</p>
+			<p class="help">➜ {t(st.phase === 'task' && !task?.kind ? 'tr.next.task.none' : st.phase === 'trial' && st.round >= st.rounds ? 'tr.next.trialLast' : 'tr.next.' + st.phase)}</p>
 			<p class="muted">{left > 0 ? t('tr.timer', { time: countdown(left) }) : t('tr.timerOver')}</p>
 
 			{#if st.phase === 'task' && task?.kind === 'chain'}
@@ -118,7 +119,7 @@
 			{/if}
 		</div>
 	{:else}
-		<div class="card"><p class="muted">{t('tr.phase.')}</p></div>
+		<div class="card"><h1>{t('tr.phase.')}</h1><p class="help">ℹ️ {t('tr.help.wait')}</p></div>
 	{/if}
 
 	{#each polls as p (p.id)}
@@ -156,17 +157,19 @@
 				<p>{t('tr.sideHint.' + me.side)}</p>
 				{#if ability}<p>{t('tr.role.' + ability)}</p>{/if}
 			{/if}
+			<p class="help">ℹ️ {t('tr.help.card')}</p>
 			<p class="muted">{t('tr.id.hint')}</p>
 		</div>
 	{/if}
 
 	{#if st?.leaks.length}
-		<div class="card"><p>🔎 {t('tr.leaks')} <b>{st.leaks.join(', ')}</b></p></div>
+		<div class="card"><p>🔎 {t('tr.leaks')} <b>{st.leaks.join(', ')}</b></p><p class="help">ℹ️ {t('tr.help.leaks')}</p></div>
 	{/if}
 
 	{#if st}
 		<div class="card">
 			<h2>{t('tr.alive', { n: st.alive.length })}</h2>
+			<p class="help">ℹ️ {t('tr.help.lists')}</p>
 			<p>{st.alive.map((p) => p.realName).join(' · ')}</p>
 			<h2>{t('tr.agents')}</h2>
 			<p class="muted">{st.agents.filter((a) => a.alive).map((a) => a.agentName).join(' · ')}</p>
@@ -183,6 +186,13 @@
 			{/if}
 		</div>
 	{/if}
+
+	<details class="card">
+		<summary>ℹ️ {t('tr.how.title')}</summary>
+		<ol>
+			{#each [1, 2, 3, 4, 5] as i (i)}<li>{t('tr.how.' + i)}</li>{/each}
+		</ol>
+	</details>
 
 	<div class="card">
 		<h2>{t('tr.settings')}</h2>

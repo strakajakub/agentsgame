@@ -240,3 +240,25 @@ th {
 	color: var(--muted);
 	font-weight: 500;
 }
+
+/* Explanatory notes: what am I looking at, what comes next. */
+.help {
+	color: var(--muted, #8a93a6);
+	font-size: 0.86rem;
+	line-height: 1.4;
+	border-left: 2px solid var(--gold);
+	padding-left: 10px;
+	margin: 8px 0;
+}
+details.card summary {
+	cursor: pointer;
+	color: var(--gold);
+	font-weight: 700;
+}
+details.card ol {
+	padding-left: 20px;
+	margin: 10px 0 0;
+}
+details.card li {
+	margin-bottom: 6px;
+}

@@ -107,6 +107,7 @@
 
 <main class="page">
 	<h1>{t('tr.nav.actions')}</h1>
+	<p class="help">ℹ️ {t('tr.help.actions')}</p>
 	{#if info}<p class="success">{info}</p>{/if}
 	{#if error}<p class="error">{error}</p>{/if}
 
@@ -115,6 +116,7 @@
 	{:else}
 		<div class="card">
 			<h2>{t('tr.act.scanner')}</h2>
+			<p class="help">ℹ️ {t('tr.help.scanner')}</p>
 			{#if scanning}
 				<QrScanner onCode={handleCode} onClose={() => (scanning = false)} />
 			{:else}
