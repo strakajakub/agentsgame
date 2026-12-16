@@ -334,6 +334,7 @@ func openDB(path string) (*sql.DB, error) {
 		"ALTER TABLE players ADD COLUMN dead_at INTEGER",
 		"ALTER TABLE players ADD COLUMN death_kind TEXT", // executed | murdered
 		"ALTER TABLE players ADD COLUMN medic_shield_used INTEGER NOT NULL DEFAULT 0",
+		"ALTER TABLE players ADD COLUMN side_pref TEXT NOT NULL DEFAULT ''",
 	} {
 		_, _ = db.Exec(m)
 	}

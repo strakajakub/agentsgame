@@ -12,6 +12,19 @@ import (
 
 func newTraitorGame(t *testing.T, n, traitors int) *testGame {
 	t.Helper()
+	g := newTraitorSetup(t, n)
+	body := map[string]any{}
+	if traitors > 0 {
+		body["traitors"] = traitors
+	}
+	g.mustOK("POST", fmt.Sprintf("/api/admin/events/%d/traitors/start", g.eventID), admin, body)
+	g.reload()
+	return g
+}
+
+// newTraitorSetup creates a traitors event with n registered players, not started yet.
+func newTraitorSetup(t *testing.T, n int) *testGame {
+	t.Helper()
 	db, err := openDB(filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -37,12 +50,6 @@ func newTraitorGame(t *testing.T, n, traitors int) *testGame {
 	if err := addPlayers(db, g.eventID, names); err != nil {
 		t.Fatal(err)
 	}
-	g.reload()
-	body := map[string]any{}
-	if traitors > 0 {
-		body["traitors"] = traitors
-	}
-	g.mustOK("POST", fmt.Sprintf("/api/admin/events/%d/traitors/start", g.eventID), admin, body)
 	g.reload()
 	return g
 }
@@ -928,5 +935,75 @@ func TestRunoffRestartsCountdown(t *testing.T) {
 	}
 	if st := g.app.trState(g.eventID); now()-st.StartedAt > 5 {
 		t.Fatalf("runoff countdown not restarted: started %d s ago", now()-st.StartedAt)
+	}
+}
+
+func (g *testGame) setPref(i int, pref string) {
+	g.t.Helper()
+	g.mustOK("POST", fmt.Sprintf("/api/admin/players/%d/pref", g.players[i].ID), admin, map[string]any{"pref": pref})
+}
+
+func TestSidePreferencesAreHonoured(t *testing.T) {
+	// Wishes fit: the two volunteers become traitors, nobody who refused does.
+	for range 20 {
+		g := newTraitorSetup(t, 12)
+		g.setPref(3, "traitor")
+		g.setPref(7, "traitor")
+		for _, i := range []int{0, 1, 2, 4} {
+			g.setPref(i, "faithful")
+		}
+		g.mustOK("POST", fmt.Sprintf("/api/admin/events/%d/traitors/start", g.eventID), admin, map[string]any{"traitors": 3})
+		g.reload()
+		if g.players[3].Side != SideTraitor || g.players[7].Side != SideTraitor {
+			t.Fatal("a volunteer was not made a traitor")
+		}
+		for _, i := range []int{0, 1, 2, 4} {
+			if g.players[i].Side != SideFaithful {
+				t.Fatalf("player %d refused to be a traitor and became one", i)
+			}
+		}
+		if n := len(g.bySide(SideTraitor)); n != 3 {
+			t.Fatalf("traitors = %d", n)
+		}
+	}
+}
+
+func TestSidePreferencesGiveWayToTheCount(t *testing.T) {
+	// More volunteers than seats: only as many traitors as asked for.
+	g := newTraitorSetup(t, 10)
+	for i := range 5 {
+		g.setPref(i, "traitor")
+	}
+	g.mustOK("POST", fmt.Sprintf("/api/admin/events/%d/traitors/start", g.eventID), admin, map[string]any{"traitors": 2})
+	g.reload()
+	tr := g.bySide(SideTraitor)
+	if len(tr) != 2 || tr[0] > 4 || tr[1] > 4 {
+		t.Fatalf("traitors = %v", tr)
+	}
+	// Everybody refuses: the game still gets its traitors.
+	g = newTraitorSetup(t, 10)
+	for i := range 10 {
+		g.setPref(i, "faithful")
+	}
+	g.mustOK("POST", fmt.Sprintf("/api/admin/events/%d/traitors/start", g.eventID), admin, map[string]any{"traitors": 2})
+	g.reload()
+	if n := len(g.bySide(SideTraitor)); n != 2 {
+		t.Fatalf("traitors = %d", n)
+	}
+	if code, _ := g.do("POST", fmt.Sprintf("/api/admin/players/%d/pref", g.players[0].ID), admin, map[string]any{"pref": "king"}); code != 400 {
+		t.Fatalf("bad pref accepted: %d", code)
+	}
+}
+
+func TestSidePreferenceIsAdminOnly(t *testing.T) {
+	g := newTraitorSetup(t, 10)
+	g.setPref(2, "traitor")
+	out := g.mustOK("GET", fmt.Sprintf("/api/admin/events/%d/traitors", g.eventID), admin, nil)
+	if p := out["players"].([]any)[2].(map[string]any); p["pref"] != "traitor" {
+		t.Fatalf("admin does not see the wish: %v", p)
+	}
+	_, me := g.do("GET", "/api/me", 2, nil)
+	if b, _ := json.Marshal(me); strings.Contains(string(b), "pref") {
+		t.Fatalf("/api/me leaks the wish: %s", b)
 	}
 }

@@ -200,7 +200,29 @@ func (a *App) startTraitors(eventID int64, traitors int) error {
 	}
 	defer tx.Rollback()
 
+	// Wishes first: volunteers fill the traitor seats, those who refused come last. Ties are drawn by lot.
+	prefs := map[int64]string{}
+	if rows, err := tx.Query("SELECT id, side_pref FROM players WHERE event_id = ?", eventID); err == nil {
+		for rows.Next() {
+			var pid int64
+			var pref string
+			if rows.Scan(&pid, &pref) == nil {
+				prefs[pid] = pref
+			}
+		}
+		rows.Close()
+	}
+	rank := func(idx int) int {
+		switch prefs[players[idx].ID] {
+		case SideTraitor:
+			return 0
+		case SideFaithful:
+			return 2
+		}
+		return 1
+	}
 	order := rand.Perm(n)
+	sort.SliceStable(order, func(i, j int) bool { return rank(order[i]) < rank(order[j]) })
 	for i, idx := range order {
 		side := SideFaithful
 		if i < traitors {
@@ -716,11 +738,12 @@ func (a *App) handleAdminTraitors(w http.ResponseWriter, r *http.Request) {
 			role = roles[0].Role
 		}
 		var shield bool
-		_ = a.db.QueryRow("SELECT medic_shield_used FROM players WHERE id = ?", p.ID).Scan(&shield)
+		var pref string
+		_ = a.db.QueryRow("SELECT medic_shield_used, side_pref FROM players WHERE id = ?", p.ID).Scan(&shield, &pref)
 		list = append(list, map[string]any{
 			"id": p.ID, "realName": p.RealName, "agentName": p.AgentName, "side": p.Side, "ability": role,
 			"alive": p.Alive(), "deathKind": p.DeathKind, "paralyzedUntil": p.ParalyzedUntil, "shieldUsed": shield,
-			"immune": a.immune(id, st.Round, p.ID),
+			"immune": a.immune(id, st.Round, p.ID), "pref": pref,
 		})
 	}
 	codes := map[string]string{}
@@ -763,6 +786,23 @@ func (a *App) handleAdminTraitors(w http.ResponseWriter, r *http.Request) {
 		"polls": a.adminPolls(id), "task": a.adminTask(st), "next": map[string]any{"round": nr, "phase": np},
 		"defaultTraitors": defaultTraitors(len(players)), "phaseSeconds": trPhaseSeconds[st.Phase], "now": now(),
 	})
+}
+
+// handleAdminPref records which side a player would like to play. Only the organizer ever sees it.
+func (a *App) handleAdminPref(w http.ResponseWriter, r *http.Request) {
+	id, okID := pathID(r, "id")
+	var body struct {
+		Pref string `json:"pref"`
+	}
+	if !okID || readJSON(r, &body) != nil || (body.Pref != "" && body.Pref != SideTraitor && body.Pref != SideFaithful) {
+		writeErr(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+	if _, err := a.db.Exec("UPDATE players SET side_pref = ? WHERE id = ?", body.Pref, id); err != nil {
+		writeErr(w, http.StatusInternalServerError, "db")
+		return
+	}
+	ok(w)
 }
 
 func (a *App) handleAdminTraitorsNote(w http.ResponseWriter, r *http.Request) {

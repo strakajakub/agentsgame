@@ -93,6 +93,9 @@
 		act(() => api(`/admin/players/${p.id}/life`, { alive: !p.alive, kind: 'executed' }));
 	const remove = (p: any) => confirm(`Smazat hráče ${p.realName}?`) && act(() => api(`/admin/players/${p.id}`, undefined, 'DELETE'));
 	const makeStickers = () => act(() => api(`/admin/events/${id}/stickers`, { count: Number(stickerCount) }));
+	const nextPref: Record<string, string> = { '': 'traitor', traitor: 'faithful', faithful: '' };
+	const prefMark: Record<string, string> = { '': '', traitor: ' 🗡', faithful: ' 🛡' };
+	const setPref = (p: any) => act(() => api(`/admin/players/${p.id}/pref`, { pref: nextPref[p.pref ?? ''] }));
 	const cure = (p: any) => act(() => api(`/admin/players/${p.id}/paralyze`, { minutes: 0 }));
 	const saveNote = (kind: string, note: string) => act(() => api(`/admin/events/${id}/traitors/note`, { kind, note }));
 
@@ -123,8 +126,16 @@
 				<button class="ghost" disabled={!names.trim() || busy} onclick={addPlayers}>Přidat</button>
 				<p>
 					{#each d.players as p (p.id)}
-						<span class="badge">{p.realName} <button class="x" title="smazat" onclick={() => remove(p)}>×</button></span>{' '}
+						<span class="badge" class:red={p.pref === 'traitor'} class:gold={p.pref === 'faithful'}
+							><button class="pref" title="přání: klikáním měníte bez přání → chce být zrádce → chce být věrný" onclick={() => setPref(p)}>{p.realName}{prefMark[p.pref ?? '']}</button>
+							<button class="x" title="smazat" onclick={() => remove(p)}>×</button></span
+						>{' '}
 					{/each}
+				</p>
+				<p class="muted">
+					Přání hráče nastavíte kliknutím na jméno: 🗡 chce být zrádce, 🛡 chce být věrný, bez značky je mu to jedno. Los nejdřív obsadí zrádce z
+					dobrovolníků a kdo zrádcem být nechce, přijde na řadu až jako poslední. Přání: {d.players.filter((p: any) => p.pref === 'traitor').length}× zrádce,
+					{d.players.filter((p: any) => p.pref === 'faithful').length}× věrný.
 				</p>
 				<hr />
 				<p>Jedové nálepky: <b>{stickers.length}</b> (doporučeno 2 na každých 6 hráčů a pár navíc, tedy asi {Math.ceil(d.players.length / 6) * 2 + 2}).</p>
@@ -264,6 +275,14 @@
 	.big {
 		font-size: 1.2rem;
 		padding: 8px 14px;
+	}
+	.pref {
+		background: none;
+		border: 0;
+		color: inherit;
+		padding: 0;
+		font: inherit;
+		cursor: pointer;
 	}
 	.x {
 		background: none;

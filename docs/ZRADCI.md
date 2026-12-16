@@ -64,32 +64,48 @@ Plakáty a puzzle tiskněte až pro konkrétní event: kódy jsou pro každý ev
 
 ## Co kdy zařídit
 
-**Týden předem**
+Počet hráčů (10–20) a jména znáte až na místě, proto se hráči zapisují až v den hry. Vše ostatní jde připravit dřív.
+
+**Předem (kdykoli)**
 
 1. Nasadit aplikaci na server s HTTPS (viz [Nasazení](#nasazení)) a ověřit ji na dvou telefonech (iPhone i Android).
 2. Koupit černé nálepky a samolepicí papír.
-3. Poslat hráčům pozvánku: plně nabitý telefon s sebou.
+3. V `/admin` založit event (hra *Zrádci*). Tím vzniknou kódy plakátů a puzzle, takže **plakáty, puzzle a pravidla jde vytisknout hned**, na počtu hráčů nezávisí. Jedových nálepek vygenerujte 10, to stačí i pro 20 hráčů.
+4. Rozstříhat puzzle a každé dát do obálky „A“ a „B“.
+5. Zkusit si se dvěma lidmi jedno kolo na zkušebním eventu.
 
-**Den předem**
+**V den hry: zápis hráčů (když víte, kdo hraje)**
 
-1. V `/admin` založit event (hra *Zrádci*) a vložit jména hráčů, jedno na řádek. Používejte jména, pod kterými se lidé znají; podle nich se hlasuje u soudu.
-2. Na stránce řízení hry kliknout na *Vygenerovat nálepky* a pak vytisknout jmenovky, plakáty, puzzle, pravidla a jedové nálepky (odkazy jsou nahoře na téže stránce).
-3. Rozstříhat puzzle a každé dát do obálky „A“ a „B“.
-4. Zkusit si se dvěma lidmi jedno kolo na zkušebním eventu.
+1. Na stránce řízení hry vložit jména, jedno na řádek. Používejte jména, pod kterými se lidé znají; podle nich se hlasuje u soudu.
+2. Každého se **mezi čtyřma očima** zeptat, jestli chce být zrádce, věrný, nebo je mu to jedno, a kliknutím na jméno to označit (🗡 / 🛡). Přání vidí jen organizátor. Los obsadí zrádce nejdřív z dobrovolníků; kdo zrádcem být nechce, přijde na řadu až poslední. Je-li dobrovolníků víc než míst, rozhodne mezi nimi los.
+3. Zkontrolovat počet zrádců (aplikace navrhne 2 pro 10–11 hráčů, 3 pro 12–20) a případně ho přepsat.
+4. Vytisknout **jmenovky s QR** (*Tisk: jmenovky s QR*), rozstříhat, každou do obálky se jménem. Tohle je jediný tisk, který musí počkat na seznam hráčů.
 
-**Na místě před příchodem hostů (30 min)**
+**V den hry: příprava herní zóny**
 
 1. Vylepit plakát **Řetěz I** na viditelné místo, kde se dá stát ve frontě.
 2. Ukrýt plakát **Řetěz II** (ne tak, aby ho někdo našel náhodou už v 1. kole: třeba zevnitř dvířek skříňky) a vymyslet k němu stopu.
-3. Položit krabičku s jedovými nálepkami tam, kam se chodí po jednom (toalety, šatna).
-4. Všechna umístění zapsat v administraci do *Kde co je*.
-5. Zapnout plátno (`/screen/<id>`) a zkontrolovat Wi-Fi.
+3. Položit krabičku s jedovými nálepkami tam, kam se chodí po jednom (toalety, šatna, kuchyňka).
+4. Připravit dva stoly na puzzle a místo, kde se vyzvedává černá nálepka.
+5. Všechna umístění zapsat na stránce řízení hry do *Kde co je*.
+6. Zapnout plátno (`/screen/<id>`) a zkontrolovat Wi-Fi.
 
-**Příchod hostů**
+**Začátek hry**
 
 1. Každý dostane obálku se jmenovkou, naskenuje QR fotoaparátem a nechá si stránku otevřenou. Na iPhonu: Sdílet → Přidat na plochu, pak povolit notifikace.
-2. Kdo nepřišel, toho na stránce řízení hry smažte křížkem u jména ještě před startem. Po startu už hráče přidat ani smazat nejde.
+2. Kdo nakonec nehraje, toho smažte křížkem u jména; kdo přišel navíc, toho dopište a dotiskněte mu jmenovku. Po startu už hráče přidat ani smazat nejde.
 3. Rozdat pravidla a 5 minut je vysvětlit. Říct, kde je krabička s jedem („vrazi vědí, co s ní“) a kde se vyzvedává černá nálepka.
+4. *Spustit hru*.
+
+**Jak se hra přizpůsobí počtu hráčů**
+
+| Hráčů | Zrádců | Každou schopnost má | Řetěz: věrných po sobě |
+| --- | --- | --- | --- |
+| 10–11 | 2 | 1 hráč | 3 |
+| 12–17 | 3 | 2 hráči | 3–5 |
+| 18–20 | 3 | 3 hráči | 5–6 |
+
+Kol je vždy nejvýš 5. V malé hře může skončit dřív: zrádci vyhrají, jakmile je jich stejně jako věrných.
 
 ## Scénář večera
 
