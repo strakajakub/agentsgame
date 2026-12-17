@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { api } from '$lib/api';
 	import { onTopic } from '$lib/live';
@@ -59,6 +59,9 @@
 			showUntil = r.expiresAt;
 			armed = false;
 			loadTr();
+			// The code sits below a long explanation: bring it to the middle of the screen.
+			await tick();
+			document.querySelector('.showqr')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 		});
 	}
 	// The code works once: as soon as somebody scans it (or it expires) the QR disappears.

@@ -35,10 +35,18 @@
 		}
 	}
 
-	async function pick(p: P | null) {
+	// The entry code is a player's key to the game: it is on screen only while he is logging in.
+	// Once he is in, it disappears; showing it again (lost phone) takes an explicit click.
+	let again = $state(false);
+	async function pick(p: P | null, reshow = false) {
 		current = p?.id ?? null;
-		qr = p ? await QRCode.toDataURL(`${location.origin}/join/${p.token}`, { margin: 2, width: 640 }) : '';
+		again = reshow;
+		qr = '';
+		if (!p) return;
+		const img = await QRCode.toDataURL(`${location.origin}/join/${p.token}`, { margin: 2, width: 640 });
+		if (current === p.id) qr = img;
 	}
+	const visible = $derived(!!selected && !!qr && (!selected.joined || again));
 
 	// The next player in the alphabet who has not logged in yet.
 	function next() {
@@ -82,14 +90,19 @@
 	<section>
 		{#if selected}
 			<h2>{selected.realName}</h2>
-			{#if selected.joined}
+			{#if selected.joined && !again}
 				<p class="ok">✓ Přihlášeno</p>
+				<p class="muted">Kód je skrytý. Zobrazte ho znovu, jen když hráč potřebuje přihlásit jiný telefon.</p>
 			{:else}
 				<p class="lead">Naskenuj fotoaparátem telefonu a stránku nech otevřenou.</p>
 			{/if}
-			<img src={qr} alt="QR" class:dim={selected.joined} />
+			{#if visible}<img src={qr} alt="QR" />{/if}
 			<div class="row">
-				<button class="ghost" onclick={() => pick(null)}>Skrýt</button>
+				{#if selected.joined && !again}
+					<button class="ghost" onclick={() => pick(selected, true)}>Zobrazit kód znovu</button>
+				{:else}
+					<button class="ghost" onclick={() => pick(null)}>Skrýt</button>
+				{/if}
 				<button onclick={next}>Další nepřihlášený →</button>
 			</div>
 			<p class="muted">Kód patří jen tomuto hráči. Než přijde další, přepněte nebo kód skryjte.</p>
@@ -164,8 +177,5 @@
 		height: auto;
 		background: #fff;
 		border-radius: 12px;
-	}
-	img.dim {
-		opacity: 0.25;
 	}
 </style>
