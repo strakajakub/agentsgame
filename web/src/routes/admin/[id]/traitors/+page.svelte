@@ -109,7 +109,7 @@
 		switch (d.state.phase) {
 			case 'task':
 				return [
-					d.task.kind === 'chain' ? (r === 1 ? 'Řekněte, kde visí plakát Řetěz. ' : '') + 'Hráči se domlouvají, kdo půjde do řady, a skenují plakát. Platí oba plakáty (I i II), každý hráč smí v kole skenovat jen jednou.' : '',
+					d.task.kind === 'chain' ? (r === 1 ? 'Řekněte, kde visí plakát Řetěz. ' : '') + 'Hráči se domlouvají, kdo půjde do řady, a skenují plakát. Platí oba plakáty (I i II). Věrný smí v kole skenovat jen jednou, zrádce opakovaně (vždy po 30 s).' : '',
 					d.task.kind === 'puzzle' ? 'Dejte obálky s puzzle A a B na dva stoly. Složené puzzle ukáže kód, který hráč opíše do aplikace.' : '',
 					d.task.kind === 'toasts' ? 'Vyzvěte všechny k přípitku. Každý si připije se třemi lidmi a oba to potvrdí v aplikaci.' : '',
 					'Úkol běží, dokud ho neukončíte. Tlačítko „Další“ ho uzavře a otevře hlasování o odměně. Nesplněný úkol znamená žádnou odměnu (u Řetězu lživé odtajnění).'
@@ -161,7 +161,7 @@
 						<li>Vytiskněte plakát Řetěz (odkaz nahoře). Nic dalšího tisknout nemusíte.</li>
 						<li>Až budou zapsaní všichni, otevřete „Přihlášení hráčů“ a nechte každého naskenovat jeho QR z obrazovky. U jména vidíte, kdo už je přihlášený.</li>
 						<li>Vylepte plakát Řetěz a zapište dole, kde visí.</li>
-						<li>Rozdejte jmenovky, nechte hráče naskenovat QR a vysvětlete pravidla.</li>
+						<li>Promítněte prezentaci a vysvětlete pravidla.</li>
 						<li>Zkontrolujte počet zrádců a spusťte hru. Tím začíná 1. kolo.</li>
 					</ol>
 				</div>
@@ -266,7 +266,7 @@
 				<h2>Hlášení Ústředí (ručně)</h2>
 				<p class="help">Zpráva se objeví všem na Veřejné a na plátně, podepsaná Ústředím. Hodí se na stopy a organizační pokyny.</p>
 				<div class="row">
-					<input class="grow" bind:value={announce} maxlength="500" placeholder="Např. stopa k ukrytému plakátu…" />
+					<input class="grow" bind:value={announce} maxlength="500" placeholder="Např. za pět minut začíná soud…" />
 					<button disabled={!announce.trim() || busy} onclick={say}>Odeslat všem</button>
 				</div>
 			</div>

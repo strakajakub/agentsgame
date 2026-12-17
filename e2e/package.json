@@ -1,0 +1,7 @@
+{
+  "name": "agentgame-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": { "org": "node org.mjs http://localhost:8095 out" },
+  "dependencies": { "playwright-core": "^1.50.0" }
+}
