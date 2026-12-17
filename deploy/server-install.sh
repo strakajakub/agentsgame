@@ -7,6 +7,7 @@ set -euo pipefail
 DOMAIN=zradci.ikki.cz
 APP=/srv/zradci
 DATA=/srv/zradci-data
+BACKUPS=/srv/zradci-backups
 PORT=8094
 TAG="${1:?image tag}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -39,10 +40,16 @@ sed -i '/^IMAGE_TAG=/d;/^HOST_PORT=/d;/^DATA_DIR=/d' "$APP/.env"
 printf 'IMAGE_TAG=%s\nHOST_PORT=%s\nDATA_DIR=%s\n' "$TAG" "$PORT" "$DATA" >> "$APP/.env"
 
 say "Záloha databáze před výměnou verze"
-if [ -f "$DATA/agentgame.db" ]; then
-  install -d -m 0750 -o 1000 -g 1000 "$DATA/backups"
-  cp -a "$DATA/agentgame.db" "$DATA/backups/agentgame-$(date +%Y%m%dT%H%M%S).db"
-  ls -1t "$DATA/backups"/agentgame-*.db | tail -n +6 | xargs -r rm -f
+# Zálohy leží mimo adresář, do kterého zapisuje kontejner, a patří rootovi: root tak
+# nikdy nepíše na cestu, kterou by aplikace mohla podvrhnout (symlink).
+if [ -e "$DATA/agentgame.db" ]; then
+  if [ -L "$DATA/agentgame.db" ] || [ ! -f "$DATA/agentgame.db" ]; then
+    echo "$DATA/agentgame.db není obyčejný soubor. Končím." >&2
+    exit 1
+  fi
+  install -d -m 0700 -o root -g root "$BACKUPS"
+  cp --no-dereference --preserve=mode,timestamps "$DATA/agentgame.db" "$BACKUPS/agentgame-$(date +%Y%m%dT%H%M%S).db"
+  find "$BACKUPS" -maxdepth 1 -type f -name 'agentgame-*.db' -printf '%T@ %p\n' | sort -rn | tail -n +6 | cut -d' ' -f2- | xargs -r rm -f --
 fi
 
 say "Start kontejneru"
@@ -60,12 +67,13 @@ install_vhost() {
   if [ -f "$AVAIL" ]; then backup="$(mktemp)"; cp -a "$AVAIL" "$backup"; fi
   install -m 0644 "$src" "$AVAIL"
   ln -sfn "$AVAIL" "$ENABLED"
-  if nginx -t 2>/tmp/zradci-nginx-test.log; then
+  local out
+  if out="$(nginx -t 2>&1)"; then
     systemctl reload nginx
     [ -n "$backup" ] && rm -f "$backup"
     return 0
   fi
-  cat /tmp/zradci-nginx-test.log >&2
+  printf '%s\n' "$out" >&2
   if [ -n "$backup" ]; then cp -a "$backup" "$AVAIL"; rm -f "$backup"; else rm -f "$ENABLED" "$AVAIL"; fi
   echo "nginx -t neprošel, vhost jsem vrátil do původního stavu. Ostatní weby běží beze změny." >&2
   return 1

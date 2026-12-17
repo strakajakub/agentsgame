@@ -12,7 +12,8 @@ Na serveru vznikne jen tohle:
 | Co | Kde |
 | --- | --- |
 | compose + `.env` (heslo organizátora) | `/srv/zradci` |
-| databáze SQLite + zálohy před každým nasazením (posledních 5) | `/srv/zradci-data` |
+| databáze SQLite | `/srv/zradci-data` |
+| zálohy databáze před každým nasazením (posledních 5, jen root) | `/srv/zradci-backups` |
 | kontejner `zradci-app-1` | `127.0.0.1:8094`, strop 256 MB |
 | vhost | `/etc/nginx/sites-available/zradci.ikki.cz.conf` |
 | certifikát Let's Encrypt (webroot `/var/www/certbot`, obnovuje `certbot.timer`) | `zradci.ikki.cz` |
@@ -31,5 +32,5 @@ cd /srv/zradci && docker compose -p zradci down
 rm /etc/nginx/sites-enabled/zradci.ikki.cz.conf /etc/nginx/sites-available/zradci.ikki.cz.conf
 nginx -t && systemctl reload nginx
 certbot delete --cert-name zradci.ikki.cz
-rm -rf /srv/zradci /srv/zradci-data          # smaže i databázi hry
+rm -rf /srv/zradci /srv/zradci-data /srv/zradci-backups   # smaže i databázi hry a zálohy
 ```
