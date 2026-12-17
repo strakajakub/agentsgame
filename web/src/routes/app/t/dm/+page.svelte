@@ -140,7 +140,8 @@
 			<div class="card">
 				<h2>{t('tr.pose.title')}</h2>
 				<p class="help">🗡 {t('tr.show.lie')}</p>
-				<select value={tr.state?.identity?.pose ?? ''} onchange={(e) => setPose((e.currentTarget as HTMLSelectElement).value)}>
+				<select value={tr.state?.identity?.poseGone ? '!' : (tr.state?.identity?.pose ?? '')} onchange={(e) => setPose((e.currentTarget as HTMLSelectElement).value)}>
+					{#if tr.state?.identity?.poseGone}<option value="!" disabled>{t('tr.pose.gone')}</option>{/if}
 					<option value="">{t('tr.show.asMe', { agent: (session.me as any)?.agentName ?? '' })}</option>
 					{#each (tr.state?.agents ?? []).filter((a) => a.alive && a.agentName !== (session.me as any)?.agentName) as a (a.ak)}
 						<option value={a.ak}>{t('tr.show.as', { agent: a.agentName })}</option>

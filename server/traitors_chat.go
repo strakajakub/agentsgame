@@ -96,7 +96,15 @@ func (a *App) handleDMPost(w http.ResponseWriter, r *http.Request, p *Player) {
 	}
 	// A traitor's message is signed by the agent he poses as (not when he writes to that very agent).
 	var as int64
-	if pose := a.poseOf(p); pose != nil && pose.ID != other.ID {
+	pose, valid := a.poseOf(p)
+	switch {
+	case !valid:
+		writeErr(w, http.StatusConflict, "pose_invalid")
+		return
+	case pose != nil && pose.ID == other.ID:
+		writeErr(w, http.StatusConflict, "pose_target")
+		return
+	case pose != nil:
 		as = pose.ID
 	}
 	if _, err := a.db.Exec("INSERT INTO dm_messages(event_id, from_id, to_id, body, created_at, as_id) VALUES(?, ?, ?, ?, ?, ?)",

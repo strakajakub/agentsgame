@@ -94,17 +94,22 @@ func (a *App) showsLeft(p *Player) int {
 	return max(0, trShowsPerRound-n)
 }
 
-// poseOf returns the living agent a traitor currently poses as, nil for the truth.
-func (a *App) poseOf(p *Player) *Player {
+// poseOf returns the living agent a traitor currently poses as, nil for the truth. valid is false
+// when a pose is set but that agent is out of the game: the caller must refuse to act instead of
+// silently signing with the traitor's real agent name.
+func (a *App) poseOf(p *Player) (pose *Player, valid bool) {
 	if p.Side != SideTraitor {
-		return nil
+		return nil, true
 	}
 	var poseID int64
 	_ = a.db.QueryRow("SELECT pose_id FROM players WHERE id = ?", p.ID).Scan(&poseID)
-	if other, err := loadPlayer(a.db, "id = ?", poseID); err == nil && other.Alive() && other.ID != p.ID {
-		return other
+	if poseID == 0 || poseID == p.ID {
+		return nil, true
 	}
-	return nil
+	if other, err := loadPlayer(a.db, "id = ?", poseID); err == nil && other.Alive() {
+		return other, true
+	}
+	return nil, false
 }
 
 // handleShowCode issues the code a player displays as a QR to prove his identity.
@@ -116,6 +121,8 @@ func (a *App) handleShowCode(w http.ResponseWriter, r *http.Request, p *Player) 
 	if !a.gameActionAllowed(w, p) {
 		return
 	}
+	a.mu.Lock() // one code per player at a time, also against parallel requests
+	defer a.mu.Unlock()
 	if a.showsLeft(p) == 0 {
 		writeErr(w, http.StatusConflict, "show_limit")
 		return
@@ -126,12 +133,15 @@ func (a *App) handleShowCode(w http.ResponseWriter, r *http.Request, p *Player) 
 	}
 	_ = readJSON(r, &body)
 	claim := p.ID
-	if body.AK == "" && p.Side == SideTraitor {
-		// The pose a traitor set in secret, as long as that agent is still in the game.
-		var poseID int64
-		_ = a.db.QueryRow("SELECT pose_id FROM players WHERE id = ?", p.ID).Scan(&poseID)
-		if other, err := loadPlayer(a.db, "id = ?", poseID); err == nil && other.Alive() {
-			claim = other.ID
+	if body.AK == "" {
+		// The pose a traitor set in secret.
+		pose, valid := a.poseOf(p)
+		if !valid {
+			writeErr(w, http.StatusConflict, "pose_invalid")
+			return
+		}
+		if pose != nil {
+			claim = pose.ID
 		}
 	}
 	if body.AK != "" && body.AK != p.AgentCode {
@@ -198,6 +208,16 @@ func (a *App) scanShowCode(w http.ResponseWriter, viewer *Player, code string) b
 		writeErr(w, http.StatusBadRequest, "not_self")
 		return true
 	}
+	// The limit of shows a round is enforced here, where a show is consumed (a repeated show to
+	// the same viewer in the same round is free).
+	var again int
+	_ = a.db.QueryRow("SELECT COUNT(*) FROM tr_shows WHERE shower_id = ? AND viewer_id = ? AND round = ?",
+		shower.ID, viewer.ID, a.trState(viewer.EventID).Round).Scan(&again)
+	if again == 0 && a.showsLeft(shower) == 0 {
+		_, _ = a.db.Exec("DELETE FROM tr_show_codes WHERE player_id = ?", shower.ID)
+		writeJSON(w, http.StatusOK, map[string]any{"kind": "unknown"})
+		return true
+	}
 	// One code, one viewer: a photographed or forwarded code is worthless after the first scan.
 	res, err := a.db.Exec("DELETE FROM tr_show_codes WHERE code = ?", code)
 	if n, _ := res.RowsAffected(); err != nil || n != 1 {
@@ -245,6 +265,8 @@ func (a *App) identityView(p *Player) map[string]any {
 		_ = a.db.QueryRow(`SELECT COALESCE((SELECT o.agent_code FROM players o WHERE o.id = me.pose_id AND o.dead_at IS NULL), '')
 			FROM players me WHERE me.id = ?`, p.ID).Scan(&pose)
 		v["pose"] = pose
+		_, valid := a.poseOf(p)
+		v["poseGone"] = !valid
 	}
 	for k, x := range map[string]any{
 		"showsLeft": a.showsLeft(p), "showsPerRound": trShowsPerRound,

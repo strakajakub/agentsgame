@@ -495,7 +495,12 @@ func (a *App) handlePostPublic(w http.ResponseWriter, r *http.Request, p *Player
 	// A traitor who poses as another agent signs the wall with that agent's name.
 	var as any
 	if ev.Mode == ModeTraitors && body.Signature == "agent" {
-		if pose := a.poseOf(p); pose != nil {
+		pose, valid := a.poseOf(p)
+		if !valid {
+			writeErr(w, http.StatusConflict, "pose_invalid")
+			return
+		}
+		if pose != nil {
 			as = pose.ID
 		}
 	}

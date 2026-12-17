@@ -1198,10 +1198,9 @@ func TestTraitorWritesUnderPosedIdentity(t *testing.T) {
 	if m := g.mustOK("GET", "/api/t/dm/"+g.players[r].AgentCode, me, nil)["messages"].([]any); len(m) != 1 {
 		t.Fatalf("the traitor reads the answer: %v", m)
 	}
-	// Writing to the posed agent himself goes under the traitor's own name.
-	g.mustOK("POST", "/api/t/dm/"+g.players[x].AgentCode, me, map[string]any{"body": "ahoj"})
-	if th := g.mustOK("GET", "/api/t/dm", x, nil)["threads"].([]any); len(th) != 2 {
-		t.Fatalf("threads of the posed agent = %v", th)
+	// Writing to the posed agent himself would need the traitor's own name: refused.
+	if code, body := g.do("POST", "/api/t/dm/"+g.players[x].AgentCode, me, map[string]any{"body": "ahoj"}); code != http.StatusConflict || body["error"] != "pose_target" {
+		t.Fatalf("writing to the posed agent = %d %v", code, body)
 	}
 }
 
@@ -1438,10 +1437,47 @@ func TestTraitorPoseIsSetInSecretAndUsedByDefault(t *testing.T) {
 		t.Fatal("faithful state carries a pose")
 	}
 	g.app.db.Exec("DELETE FROM tr_shows") // a new round as far as the limit of shows goes
-	// A pose as somebody who has died meanwhile falls back to the truth.
+	// A pose as somebody who has died meanwhile must not silently turn into the traitor's real
+	// name: everything under an agent name is refused until he picks again.
 	g.mustOK("POST", "/api/t/pose", tr[0], map[string]any{"ak": g.players[f[5]].AgentCode})
 	g.app.db.Exec("UPDATE players SET dead_at = 1, death_kind = 'murdered' WHERE id = ?", g.players[f[5]].ID)
-	if _, seen := g.show(tr[0], f[2]); seen["agentName"] != g.players[tr[0]].AgentName {
-		t.Fatalf("pose as a dead agent: %v", seen)
+	for _, c := range []struct {
+		path string
+		body map[string]any
+	}{
+		{"/api/t/show", map[string]any{}},
+		{"/api/t/dm/" + g.players[f[2]].AgentCode, map[string]any{"body": "ahoj"}},
+		{"/api/public", map[string]any{"body": "ahoj", "signature": "agent", "delay": 0}},
+	} {
+		if code, body := g.do("POST", c.path, tr[0], c.body); code != http.StatusConflict || body["error"] != "pose_invalid" {
+			t.Fatalf("%s with a dead pose = %d %v", c.path, code, body)
+		}
+	}
+	g.mustOK("POST", "/api/public", tr[0], map[string]any{"body": "anonym", "signature": "anon", "delay": 0})
+	if gone := g.mustOK("GET", "/api/t/state", tr[0], nil)["identity"].(map[string]any)["poseGone"]; gone != true {
+		t.Fatalf("poseGone = %v", gone)
+	}
+	g.mustOK("POST", "/api/t/pose", tr[0], map[string]any{"ak": ""})
+	g.mustOK("POST", "/api/t/dm/"+g.players[f[2]].AgentCode, tr[0], map[string]any{"body": "ahoj"})
+}
+
+func TestShowLimitHoldsAgainstParallelCodes(t *testing.T) {
+	g := newTraitorGame(t, 12, 3)
+	f := g.bySide(SideFaithful)
+	// Three codes of one player alive at once, as parallel requests could leave them.
+	for _, code := range []string{"TIRACE001", "TIRACE002", "TIRACE003"} {
+		g.app.db.Exec("INSERT INTO tr_show_codes(code, event_id, player_id, expires_at, claim_id) VALUES(?, ?, ?, ?, ?)",
+			code, g.eventID, g.players[f[0]].ID, now()+60, g.players[f[0]].ID)
+	}
+	for i, code := range []string{"TIRACE001", "TIRACE002", "TIRACE003"} {
+		_, out := g.do("POST", "/api/scan", f[i+1], map[string]any{"code": code})
+		if want := map[bool]string{true: "identity", false: "unknown"}[i < 2]; out["kind"] != want {
+			t.Fatalf("scan %d = %v", i+1, out)
+		}
+	}
+	var n int
+	g.app.db.QueryRow("SELECT COUNT(*) FROM tr_shows WHERE shower_id = ?", g.players[f[0]].ID).Scan(&n)
+	if n != 2 {
+		t.Fatalf("shows = %d", n)
 	}
 }
