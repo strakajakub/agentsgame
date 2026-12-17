@@ -17,10 +17,12 @@ func (a *App) agentByKey(eventID int64, key string) *Player {
 }
 
 func (a *App) handleDMThreads(w http.ResponseWriter, r *http.Request, p *Player) {
+	// The other side of an incoming message is the agent it was signed as (a traitor may pose as
+	// somebody else); the real owner of that name never sees such a message.
 	rows, err := a.db.Query(`SELECT o.agent_code, o.agent_name, o.dead_at IS NULL, m.body, m.created_at, m.from_id = ?
-		FROM dm_messages m JOIN players o ON o.id = CASE WHEN m.from_id = ? THEN m.to_id ELSE m.from_id END
+		FROM dm_messages m JOIN players o ON o.id = CASE WHEN m.from_id = ? THEN m.to_id WHEN m.as_id > 0 THEN m.as_id ELSE m.from_id END
 		WHERE m.id IN (SELECT MAX(id) FROM dm_messages WHERE event_id = ? AND (from_id = ? OR to_id = ?)
-			GROUP BY CASE WHEN from_id = ? THEN to_id ELSE from_id END)
+			GROUP BY CASE WHEN from_id = ? THEN to_id WHEN as_id > 0 THEN as_id ELSE from_id END)
 		ORDER BY m.id DESC`, p.ID, p.ID, p.EventID, p.ID, p.ID, p.ID)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db")
@@ -45,9 +47,11 @@ func (a *App) handleDMGet(w http.ResponseWriter, r *http.Request, p *Player) {
 		writeErr(w, http.StatusNotFound, "unknown_agent")
 		return
 	}
-	rows, err := a.db.Query(`SELECT body, created_at, from_id = ? FROM dm_messages
-		WHERE event_id = ? AND ((from_id = ? AND to_id = ?) OR (from_id = ? AND to_id = ?)) ORDER BY id DESC LIMIT 200`,
-		p.ID, p.EventID, p.ID, other.ID, other.ID, p.ID)
+	rows, err := a.db.Query(`SELECT m.body, m.created_at, m.from_id = ?, COALESCE(s.agent_name, '') FROM dm_messages m
+		LEFT JOIN players s ON s.id = m.as_id AND m.from_id = ?
+		WHERE m.event_id = ? AND ((m.from_id = ? AND m.to_id = ?)
+			OR (m.to_id = ? AND CASE WHEN m.as_id > 0 THEN m.as_id ELSE m.from_id END = ?)) ORDER BY m.id DESC LIMIT 200`,
+		p.ID, p.ID, p.EventID, p.ID, other.ID, p.ID, other.ID)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db")
 		return
@@ -55,11 +59,15 @@ func (a *App) handleDMGet(w http.ResponseWriter, r *http.Request, p *Player) {
 	defer rows.Close()
 	out := []map[string]any{}
 	for rows.Next() {
-		var body string
+		var body, as string
 		var at int64
 		var mine bool
-		if rows.Scan(&body, &at, &mine) == nil {
-			out = append(out, map[string]any{"body": body, "at": at, "mine": mine})
+		if rows.Scan(&body, &at, &mine, &as) == nil {
+			m := map[string]any{"body": body, "at": at, "mine": mine}
+			if as != "" { // only the forger sees under whose name his message went
+				m["as"] = as
+			}
+			out = append(out, m)
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"agentName": other.AgentName, "alive": other.Alive(), "messages": out})
@@ -86,8 +94,13 @@ func (a *App) handleDMPost(w http.ResponseWriter, r *http.Request, p *Player) {
 		writeErr(w, http.StatusBadRequest, "bad_body")
 		return
 	}
-	if _, err := a.db.Exec("INSERT INTO dm_messages(event_id, from_id, to_id, body, created_at) VALUES(?, ?, ?, ?, ?)",
-		p.EventID, p.ID, other.ID, text, now()); err != nil {
+	// A traitor's message is signed by the agent he poses as (not when he writes to that very agent).
+	var as int64
+	if pose := a.poseOf(p); pose != nil && pose.ID != other.ID {
+		as = pose.ID
+	}
+	if _, err := a.db.Exec("INSERT INTO dm_messages(event_id, from_id, to_id, body, created_at, as_id) VALUES(?, ?, ?, ?, ?, ?)",
+		p.EventID, p.ID, other.ID, text, now(), as); err != nil {
 		writeErr(w, http.StatusInternalServerError, "db")
 		return
 	}

@@ -122,7 +122,7 @@
 					<li><b>Odměna.</b> Za splněný úkol Ústředí odtajní, kdo je jeden agent. Po sabotáži odtajní <b>lež</b>.</li>
 					<li><b>Orákulum</b> (jen v některých kolech) pravdivě řekne, zda je vybraný agent zrádce.</li>
 					<li><b>Soud.</b> Poradíte se nahlas a v aplikaci hlasujete, koho popravit. Popravený odhalí, kým byl.</li>
-					<li><b>Noc.</b> Zrádci tajně vyberou oběť. Ráno Ústředí zveřejní stopu: agentní jméno jednoho zrádce.</li>
+					<li><b>Noc.</b> Zrádci tajně vyberou oběť. Ráno Ústředí oznámí oběť a někdy i stopu: agentní jméno jednoho zrádce. Dva zrádci zůstanou bez stopy až do konce.</li>
 				</ol>
 				<p>
 					<b>Úkol je každé kolo stejný: Řetěz.</b> QR plakát musí těsně po sobě naskenovat třetina věrných, každý smí v kole skenovat jen jednou. Jediný zrádce
@@ -134,7 +134,7 @@
 				</p>
 				<p>
 					<b>Ukázat identitu</b> (Akce): necháte druhého naskenovat svůj QR a on uvidí vaše skutečné i agentní jméno. Věrného, kterého takto vidělo
-					dost hráčů, Ústředí veřejně prověří ✅. Pozor: kdo se ukáže zrádci, toho mohou zrádci v noci zavraždit navíc. A zrádce může přes QR ukázat cizí agentní jméno. Co o kom víte a odkud, najdete v přehledu na záložce Hra.
+					dost hráčů, může Ústředí ráno veřejně prověřit ✅ (jednoho za kolo; ukázat se smíte dvěma lidem za kolo). Pozor: kdo se ukáže zrádci, toho mohou zrádci v noci zavraždit navíc. A zrádce se může za cizího agenta vydávat: přes QR, na Veřejné i ve zprávách. Co o kom víte a odkud, najdete v přehledu na záložce Hra.
 				</p>
 				<p>
 					<b>Zakázáno:</b> ukazovat komukoli displej, půjčovat telefon, fotit cizí obrazovky. Lhát, blafovat a přísahat na cokoli je naopak

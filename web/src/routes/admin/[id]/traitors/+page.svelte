@@ -123,7 +123,7 @@
 					'Popravenému dejte černou nálepku. Aplikace sama oznámí jeho agentní jméno a stranu.'
 				];
 			case 'night':
-				return ['Zrádci tajně hlasují o oběti (průběh vidíte níže). Ostatní mají volno.', 'Tlačítko „Další“ oznámí oběť a stopu a zahájí další kolo. Oběti dejte černou nálepku.'];
+				return ['Zrádci tajně hlasují o oběti (průběh vidíte níže). Ostatní mají volno.', 'Tlačítko „Další“ oznámí oběť, případně stopu a prověřeného věrného, a zahájí další kolo. Oběti dejte černou nálepku.'];
 			case 'ended':
 				return ['Hra skončila. Výsledek a jména zrádců jsou na Veřejné i na plátně.'];
 		}
@@ -194,7 +194,7 @@
 					<label for="sp">Prověření věrného: kolik % ostatních živých hráčů musí vidět jeho identitu</label>
 					<input id="sp" type="number" min="10" max="100" step="5" style="width: 90px" bind:value={showPercent} />
 				</div>
-				<p class="help">Nižší číslo pomáhá věrným (rychleji se prověří), vyšší zrádcům (věrný se musí ukázat víc lidem a spíš narazí na zrádce). Výchozích 50 % je vyvážený střed.</p>
+				<p class="help">Ústředí prověří nejvýš jednoho věrného za kolo (ráno) a každý se smí ukázat dvěma lidem za kolo. Nižší číslo pomáhá věrným (dřív se někdo prověří), vyšší zrádcům (věrný se musí ukázat víc lidem a spíš narazí na zrádce). Výchozích 50 % je vyvážený střed.</p>
 				<p class="muted">Doporučeno {d.defaultTraitors}. Spusťte až ve chvíli, kdy jsou všichni přihlášení a znají pravidla: startem začíná 1. kolo.</p>
 			</div>
 		{:else}

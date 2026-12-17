@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math/rand/v2"
 	"net/http"
 	"sort"
 )
@@ -13,6 +14,7 @@ import (
 const (
 	trShowPercent     = 50 // share of the other living players that must have seen a faithful
 	trShowCodeSeconds = 60 // how long a displayed identity code can be scanned (by one viewer only)
+	trShowsPerRound   = 2  // to how many players one may show his identity in a round
 )
 
 func (a *App) showPercent(eventID int64) int {
@@ -64,17 +66,45 @@ func (a *App) exposed(eventID int64) []int64 {
 	return out
 }
 
-// checkVerified announces every faithful player who has just been seen by enough of the living.
-// Caller holds a.mu.
-func (a *App) checkVerified(ev *Event) {
+// verifyAtDawn announces one faithful player seen by enough of the living: the most seen one,
+// ties by lot. Only one a round and only after the night, so that showing identity to everybody
+// at once does not sort the whole room in a minute. Caller holds a.mu.
+func (a *App) verifyAtDawn(ev *Event) {
 	need := a.showNeeded(ev.ID)
-	for _, p := range a.living(ev.ID, SideFaithful) {
-		if a.verified(p.ID) || a.seenBy(p.ID) < need {
-			continue
+	var best *Player
+	top := 0
+	pool := a.living(ev.ID, SideFaithful)
+	rand.Shuffle(len(pool), func(i, j int) { pool[i], pool[j] = pool[j], pool[i] })
+	for _, p := range pool {
+		if n := a.seenBy(p.ID); !a.verified(p.ID) && n >= need && n > top {
+			best, top = p, n
 		}
-		_, _ = a.db.Exec("UPDATE players SET verified_at = ? WHERE id = ?", now(), p.ID)
-		a.say(ev, "verified", p.RealName)
 	}
+	if best == nil {
+		return
+	}
+	_, _ = a.db.Exec("UPDATE players SET verified_at = ? WHERE id = ?", now(), best.ID)
+	a.say(ev, "verified", best.RealName)
+}
+
+// showsLeft is how many more players somebody may show his identity to in this round.
+func (a *App) showsLeft(p *Player) int {
+	var n int
+	_ = a.db.QueryRow("SELECT COUNT(*) FROM tr_shows WHERE shower_id = ? AND round = ?", p.ID, a.trState(p.EventID).Round).Scan(&n)
+	return max(0, trShowsPerRound-n)
+}
+
+// poseOf returns the living agent a traitor currently poses as, nil for the truth.
+func (a *App) poseOf(p *Player) *Player {
+	if p.Side != SideTraitor {
+		return nil
+	}
+	var poseID int64
+	_ = a.db.QueryRow("SELECT pose_id FROM players WHERE id = ?", p.ID).Scan(&poseID)
+	if other, err := loadPlayer(a.db, "id = ?", poseID); err == nil && other.Alive() && other.ID != p.ID {
+		return other
+	}
+	return nil
 }
 
 // handleShowCode issues the code a player displays as a QR to prove his identity.
@@ -84,6 +114,10 @@ func (a *App) handleShowCode(w http.ResponseWriter, r *http.Request, p *Player) 
 		return
 	}
 	if !a.gameActionAllowed(w, p) {
+		return
+	}
+	if a.showsLeft(p) == 0 {
+		writeErr(w, http.StatusConflict, "show_limit")
 		return
 	}
 	// A traitor may pose as another living agent; the faithful always show the truth.
@@ -177,12 +211,9 @@ func (a *App) scanShowCode(w http.ResponseWriter, viewer *Player, code string) b
 	} else {
 		claimID = shower.ID
 	}
-	_, _ = a.db.Exec(`INSERT INTO tr_shows(event_id, shower_id, viewer_id, at, claim_id) VALUES(?, ?, ?, ?, ?)
-		ON CONFLICT(shower_id, viewer_id) DO UPDATE SET claim_id = excluded.claim_id, at = excluded.at`,
-		viewer.EventID, shower.ID, viewer.ID, now(), claimID)
-	if ev, err := loadEvent(a.db, viewer.EventID); err == nil {
-		a.checkVerified(ev)
-	}
+	_, _ = a.db.Exec(`INSERT INTO tr_shows(event_id, shower_id, viewer_id, at, claim_id, round) VALUES(?, ?, ?, ?, ?, ?)
+		ON CONFLICT(shower_id, viewer_id) DO UPDATE SET claim_id = excluded.claim_id, at = excluded.at, round = excluded.round`,
+		viewer.EventID, shower.ID, viewer.ID, now(), claimID, a.trState(viewer.EventID).Round)
 	a.trPublish(viewer.EventID)
 	writeJSON(w, http.StatusOK, map[string]any{"kind": "identity", "realName": shower.RealName, "agentName": agentName})
 	return true
@@ -216,6 +247,7 @@ func (a *App) identityView(p *Player) map[string]any {
 		v["pose"] = pose
 	}
 	for k, x := range map[string]any{
+		"showsLeft": a.showsLeft(p), "showsPerRound": trShowsPerRound,
 		"codeActive": active > 0,
 		"seen":       seen, "seenBy": a.seenBy(p.ID), "needed": a.showNeeded(p.EventID),
 		"percent": a.showPercent(p.EventID), "verified": a.verified(p.ID),

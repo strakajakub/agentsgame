@@ -18,6 +18,7 @@
 		mine: boolean;
 	}
 	interface Msg {
+		as?: string;
 		body: string;
 		at: number;
 		mine: boolean;
@@ -153,6 +154,7 @@
 				<div class="card">
 					<p>{t('tr.chain.traitor', { scans: chain.scans, streak: chain.streak, need: chain.need })}</p>
 					<p><b>{t(chain.ok ? 'tr.chain.ok' : 'tr.chain.open')}</b></p>
+					{#if !chain.ok}<p class="help">🗡 {t('tr.chain.again', { s: tr.state?.task?.rescanSeconds ?? 30 })}</p>{/if}
 				</div>
 			{/if}
 			{#each secretPolls as p (p.id)}<TrPoll poll={p} />{/each}
@@ -183,7 +185,7 @@
 									{m.mine ? t('tr.dm.you') : openName}
 								{/if}
 							</span>
-							<span class="time">{clock(m.at)}</span>
+							<span class="time">{clock(m.at)}{m.as ? ' · ' + t('tr.dm.as', { agent: m.as }) : ''}</span>
 						</div>
 						<div class="body">{m.body}</div>
 					</li>

@@ -167,7 +167,8 @@
 				<p class="muted">{t('tr.show.valid', { time: countdown(showUntil - clockState.now) })}</p>
 				<button class="ghost" onclick={hideIdentity}>{t('tr.show.hide')}</button>
 			{:else}
-				<button onclick={showIdentity}>{t('tr.show.button')}</button>
+				<button onclick={showIdentity} disabled={idn?.showsLeft === 0}>{t('tr.show.button')}</button>
+				{#if idn}<p class="muted">{idn.showsLeft === 0 ? t('err.show_limit') : t('tr.show.left', { n: idn.showsLeft ?? 2 })}</p>{/if}
 			{/if}
 			{#if idn}
 				<p class={idn.verified ? 'success' : 'muted'}>

@@ -372,14 +372,6 @@ func TestNightMurderAndLeak(t *testing.T) {
 	if lp.Side != SideTraitor || !strings.Contains(strings.Join(g.hqPosts(), "\n"), lp.AgentName) {
 		t.Fatal("leak must publish a traitor's agent name")
 	}
-	// Second night leaks a different traitor.
-	g.toPhase(PhaseNight)
-	g.next()
-	var distinct int
-	g.app.db.QueryRow("SELECT COUNT(DISTINCT player_id) FROM tr_leaks WHERE event_id = ?", g.eventID).Scan(&distinct)
-	if distinct != 2 {
-		t.Fatalf("distinct leaks = %d", distinct)
-	}
 }
 
 func TestAdvanceTalliesEachPollOnce(t *testing.T) {
@@ -1068,34 +1060,148 @@ func verifiedNames(g *testGame, who int) []string {
 	return out
 }
 
-func TestFaithfulSeenByEnoughPlayersIsVerified(t *testing.T) {
-	g := newTraitorGame(t, 10, 2) // 9 others, 50 % → 5 viewers needed
+// seen records that viewers have seen a player's identity, past the per-round limit of the API.
+func (g *testGame) seen(shower int, viewers ...int) {
+	for _, v := range viewers {
+		g.app.db.Exec("INSERT OR IGNORE INTO tr_shows(event_id, shower_id, viewer_id, at) VALUES(?, ?, ?, 1)", g.eventID, g.players[shower].ID, g.players[v].ID)
+	}
+}
+
+func TestOneFaithfulIsVerifiedPerDawn(t *testing.T) {
+	g := newTraitorGame(t, 12, 3) // 11 others, 50 % → 6 viewers
 	f, tr := g.bySide(SideFaithful), g.bySide(SideTraitor)
-	for _, v := range f[1:5] {
-		g.show(f[0], v)
-	}
+	g.seen(f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7]) // 7 viewers
+	g.seen(f[1], f[2], f[3], f[4], f[5], f[6], f[7])       // 6 viewers
+	g.seen(tr[0], f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8])
+	g.show(f[2], f[3]) // a live scan must not announce anybody either
+	g.toPhase(PhaseNight)
 	if v := verifiedNames(g, f[5]); len(v) != 0 {
-		t.Fatalf("verified too early: %v", v)
+		t.Fatalf("verified during the day: %v", v)
 	}
-	g.show(f[0], f[1]) // the same viewer again does not count twice
-	if v := verifiedNames(g, f[5]); len(v) != 0 {
-		t.Fatalf("a repeated viewer counted: %v", v)
-	}
-	g.show(f[0], tr[0])
+	g.next() // dawn: the most seen faithful only
 	if v := verifiedNames(g, f[5]); len(v) != 1 || v[0] != g.players[f[0]].RealName {
-		t.Fatalf("verified = %v", v)
+		t.Fatalf("first dawn: %v", v)
 	}
 	if post := g.lastPost("✅"); !strings.Contains(post, g.players[f[0]].RealName) || strings.Contains(post, g.players[f[0]].AgentName) {
 		t.Fatalf("announcement = %q", post)
 	}
-	// A traitor can show himself to everybody and never gets the badge.
-	for i := range g.players {
-		if i != tr[1] {
-			g.show(tr[1], i)
+	g.toPhase(PhaseNight)
+	g.next()
+	if v := verifiedNames(g, f[5]); len(v) != 2 {
+		t.Fatalf("second dawn: %v (a traitor must never be verified)", v)
+	}
+}
+
+func TestIdentityCanBeShownTwiceARound(t *testing.T) {
+	g := newTraitorGame(t, 12, 3)
+	f := g.bySide(SideFaithful)
+	g.show(f[0], f[1])
+	g.show(f[0], f[2])
+	if left := g.mustOK("GET", "/api/t/state", f[0], nil)["identity"].(map[string]any)["showsLeft"]; left != float64(0) {
+		t.Fatalf("showsLeft = %v", left)
+	}
+	if code, body := g.do("POST", "/api/t/show", f[0], map[string]any{}); code != http.StatusConflict || body["error"] != "show_limit" {
+		t.Fatalf("third show = %d %v", code, body)
+	}
+	g.toPhase(PhaseNight)
+	g.next() // round 2
+	if code, _ := g.show(f[0], f[3]); code != http.StatusOK {
+		t.Fatalf("show in the next round = %d", code)
+	}
+}
+
+func TestLastTwoTraitorsAreNeverLeaked(t *testing.T) {
+	leaks := func(g *testGame) (n int) {
+		g.app.db.QueryRow("SELECT COUNT(*) FROM tr_leaks WHERE event_id = ?", g.eventID).Scan(&n)
+		return n
+	}
+	g := newTraitorGame(t, 12, 3)
+	for night := 1; night <= 3; night++ {
+		g.toPhase(PhaseNight)
+		g.next()
+		if n := leaks(g); n != 1 {
+			t.Fatalf("3 traitors, night %d: %d leaks", night, n)
 		}
 	}
-	if v := verifiedNames(g, f[5]); len(v) != 1 {
-		t.Fatalf("a traitor got verified: %v", v)
+	g = newTraitorGame(t, 10, 2)
+	g.toPhase(PhaseNight)
+	g.next()
+	if n := leaks(g); n != 0 {
+		t.Fatalf("2 traitors: %d leaks", n)
+	}
+}
+
+func TestTraitorMayScanTheChainAgain(t *testing.T) {
+	g := newTraitorGame(t, 12, 3) // 9 faithful → 3 in a row
+	f, tr := g.bySide(SideFaithful), g.bySide(SideTraitor)
+	g.scanCode(f[0], "chain1")
+	g.scanCode(tr[0], "chain1")
+	if code, _ := g.scanCode(tr[0], "chain1"); code != http.StatusConflict {
+		t.Fatalf("traitor's instant second scan = %d", code)
+	}
+	g.scanCode(f[1], "chain1")
+	g.scanCode(f[2], "chain1")
+	g.app.db.Exec("UPDATE tr_chain_scans SET at = at - ? WHERE player_id = ?", trChainRescanSeconds, g.players[tr[0]].ID)
+	if code, _ := g.scanCode(tr[0], "chain1"); code != http.StatusOK {
+		t.Fatalf("traitor's scan after the pause = %d", code)
+	}
+	g.scanCode(f[3], "chain1")
+	g.app.db.Exec("UPDATE tr_chain_scans SET at = at - ? WHERE player_id = ?", trChainRescanSeconds, g.players[f[0]].ID)
+	if code, _ := g.scanCode(f[0], "chain1"); code != http.StatusConflict {
+		t.Fatalf("faithful second scan = %d", code)
+	}
+	if g.app.trResult(g.eventID, 1, "chain") == "ok" {
+		t.Fatal("the chain passed although the traitor broke it twice")
+	}
+	if st := g.mustOK("GET", "/api/t/state", f[4], nil)["task"].(map[string]any); st["rescanAt"] != nil || st["chain"] != nil {
+		t.Fatalf("faithful task view leaks: %v", st)
+	}
+}
+
+func TestTraitorWritesUnderPosedIdentity(t *testing.T) {
+	g := newTraitorGame(t, 12, 3)
+	f, tr := g.bySide(SideFaithful), g.bySide(SideTraitor)
+	x, r, me := f[0], f[1], tr[0]
+	g.mustOK("POST", "/api/t/pose", me, map[string]any{"ak": g.players[x].AgentCode})
+	// The wall shows the posed name to everybody.
+	g.mustOK("POST", "/api/public", me, map[string]any{"body": "banán", "signature": "agent", "delay": 0})
+	for _, viewer := range []int{r, x, me} {
+		m := g.mustOK("GET", "/api/public", viewer, nil)["messages"].([]any)[0].(map[string]any)
+		if m["agentName"] != g.players[x].AgentName || (m["mine"] == true) != (viewer == me) {
+			t.Fatalf("wall as seen by %d: %v", viewer, m)
+		}
+	}
+	// A DM arrives in the thread of the posed agent; its real owner sees nothing.
+	g.mustOK("POST", "/api/t/dm/"+g.players[r].AgentCode, me, map[string]any{"body": "to jsem já"})
+	th := g.mustOK("GET", "/api/t/dm", r, nil)["threads"].([]any)
+	if len(th) != 1 || th[0].(map[string]any)["agentName"] != g.players[x].AgentName {
+		t.Fatalf("recipient's threads = %v", th)
+	}
+	if m := g.mustOK("GET", "/api/t/dm/"+g.players[x].AgentCode, r, nil)["messages"].([]any); len(m) != 1 || m[0].(map[string]any)["mine"] == true {
+		t.Fatalf("recipient's thread with the posed agent = %v", m)
+	}
+	if m := g.mustOK("GET", "/api/t/dm/"+g.players[me].AgentCode, r, nil)["messages"].([]any); len(m) != 0 {
+		t.Fatalf("the message also shows under the traitor's own name: %v", m)
+	}
+	if th := g.mustOK("GET", "/api/t/dm", x, nil)["threads"].([]any); len(th) != 0 {
+		t.Fatalf("the real owner sees the forgery: %v", th)
+	}
+	mine := g.mustOK("GET", "/api/t/dm/"+g.players[r].AgentCode, me, nil)["messages"].([]any)
+	if len(mine) != 1 || mine[0].(map[string]any)["mine"] != true || mine[0].(map[string]any)["as"] != g.players[x].AgentName {
+		t.Fatalf("traitor's own view = %v", mine)
+	}
+	// The answer goes to the real owner of the name.
+	g.mustOK("POST", "/api/t/dm/"+g.players[x].AgentCode, r, map[string]any{"body": "kdo jsi?"})
+	if m := g.mustOK("GET", "/api/t/dm/"+g.players[r].AgentCode, x, nil)["messages"].([]any); len(m) != 1 {
+		t.Fatalf("real owner's thread = %v", m)
+	}
+	if m := g.mustOK("GET", "/api/t/dm/"+g.players[r].AgentCode, me, nil)["messages"].([]any); len(m) != 1 {
+		t.Fatalf("the traitor reads the answer: %v", m)
+	}
+	// Writing to the posed agent himself goes under the traitor's own name.
+	g.mustOK("POST", "/api/t/dm/"+g.players[x].AgentCode, me, map[string]any{"body": "ahoj"})
+	if th := g.mustOK("GET", "/api/t/dm", x, nil)["threads"].([]any); len(th) != 2 {
+		t.Fatalf("threads of the posed agent = %v", th)
 	}
 }
 
@@ -1264,6 +1370,7 @@ func TestKnownIdentitiesByMechanism(t *testing.T) {
 	// What HQ declassifies after the chain is on everybody's list, marked as HQ's word.
 	g.toPhase(PhaseReward)
 	g.allVote(PollReveal, f, f[3])
+	g.allVote(PollFake, tr, f[4]) // the chain failed: the traitors name somebody else than the viewer
 	g.next()
 	found := false
 	for _, entries := range g.known(f[5]) {
@@ -1330,6 +1437,7 @@ func TestTraitorPoseIsSetInSecretAndUsedByDefault(t *testing.T) {
 	if _, has := g.mustOK("GET", "/api/t/state", f[1], nil)["identity"].(map[string]any)["pose"]; has {
 		t.Fatal("faithful state carries a pose")
 	}
+	g.app.db.Exec("DELETE FROM tr_shows") // a new round as far as the limit of shows goes
 	// A pose as somebody who has died meanwhile falls back to the truth.
 	g.mustOK("POST", "/api/t/pose", tr[0], map[string]any{"ak": g.players[f[5]].AgentCode})
 	g.app.db.Exec("UPDATE players SET dead_at = 1, death_kind = 'murdered' WHERE id = ?", g.players[f[5]].ID)

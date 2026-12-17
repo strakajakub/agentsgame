@@ -27,12 +27,14 @@ const (
 	PhaseNight  = "night"
 	PhaseEnded  = "ended"
 
-	trRounds           = 5       // trials; the night after the last one is skipped
-	trParalysisSeconds = 20 * 60 // poison sticker
-	trStickers         = 2       // per assassin, no way to buy more
-	trAbilityPer       = 6       // one assassin, seducer and medic per this many players
-	trToastsNeeded     = 3       // confirmed toasts per player in round 4
-	trToastsQuorum     = 80      // percent of the living who must make it
+	trRounds             = 5       // trials; the night after the last one is skipped
+	trParalysisSeconds   = 20 * 60 // poison sticker
+	trStickers           = 2       // per assassin, no way to buy more
+	trAbilityPer         = 6       // one assassin, seducer and medic per this many players
+	trToastsNeeded       = 3       // confirmed toasts per player in round 4
+	trToastsQuorum       = 80      // percent of the living who must make it
+	trUnleaked           = 2       // so many traitors are never named by a clue
+	trChainRescanSeconds = 30      // a traitor may scan the chain again after this pause; the faithful only once
 )
 
 // Rounds in which the oracle answers; a successful round of toasts adds one answer in round 4.
@@ -411,7 +413,6 @@ func (a *App) enter(ev *Event, st *trStateRow, phase string) {
 		}
 		a.say(ev, "night_open")
 	}
-	a.checkVerified(ev) // fewer living players may mean somebody has just been seen by enough of them
 	a.trPublish(ev.ID)
 	a.push.notify(playerIDs(a.living(ev.ID, "")), "notify.tr")
 }
@@ -456,6 +457,7 @@ func (a *App) advance(eventID int64) (string, error) {
 			return PhaseEnded, nil
 		}
 		a.leak(ev)
+		a.verifyAtDawn(ev)
 		st.Round++
 		if hasTask(st.Round) {
 			a.enter(ev, st, PhaseTask)
@@ -578,8 +580,14 @@ func (a *App) resolveMurder(ev *Event, st *trStateRow) {
 	a.say(ev, "murdered", victim.RealName, victim.AgentName)
 }
 
-// leak publishes the agent name of one living traitor that has not been named yet.
+// leak publishes the agent name of one living traitor that has not been named yet. Only so many
+// clues come that trUnleaked traitors stay unnamed for the whole game.
 func (a *App) leak(ev *Event) {
+	var done int
+	_ = a.db.QueryRow("SELECT COUNT(*) FROM tr_leaks WHERE event_id = ?", ev.ID).Scan(&done)
+	if done >= len(a.allTraitors(ev.ID))-trUnleaked {
+		return
+	}
 	var pool []*Player
 	for _, p := range a.living(ev.ID, SideTraitor) {
 		var n int

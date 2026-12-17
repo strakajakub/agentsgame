@@ -388,7 +388,7 @@ type publicMessage struct {
 
 func loadPublicMessages(q queryer, eventID, viewerID int64, limit int) ([]publicMessage, error) {
 	rows, err := q.Query(`SELECT m.id, m.signature, COALESCE(m.sig_faction_id, 0), COALESCE(pl.agent_name, ''), m.body, m.deliver_at, m.delivered, COALESCE(m.author_player_id, 0)
-		FROM messages m LEFT JOIN players pl ON pl.id = m.author_player_id
+		FROM messages m LEFT JOIN players pl ON pl.id = COALESCE(m.as_player_id, m.author_player_id)
 		WHERE m.event_id = ? AND m.channel = 'public' AND m.hidden = 0 AND m.needs_approval = 0
 		  AND (m.delivered = 1 OR (? > 0 AND m.author_player_id = ?))
 		ORDER BY m.delivered ASC, m.deliver_at DESC, m.id DESC LIMIT ?`, eventID, viewerID, viewerID, limit)
@@ -492,8 +492,15 @@ func (a *App) handlePostPublic(w http.ResponseWriter, r *http.Request, p *Player
 	}
 	t := now()
 	delivered := delay == 0
-	if _, err := a.db.Exec(`INSERT INTO messages(event_id, channel, author_player_id, signature, sig_faction_id, body, created_at, deliver_at, delivered)
-		VALUES(?, 'public', ?, ?, ?, ?, ?, ?, ?)`, p.EventID, p.ID, body.Signature, sigFaction, text, t, t+int64(delay), delivered); err != nil {
+	// A traitor who poses as another agent signs the wall with that agent's name.
+	var as any
+	if ev.Mode == ModeTraitors && body.Signature == "agent" {
+		if pose := a.poseOf(p); pose != nil {
+			as = pose.ID
+		}
+	}
+	if _, err := a.db.Exec(`INSERT INTO messages(event_id, channel, author_player_id, signature, sig_faction_id, body, created_at, deliver_at, delivered, as_player_id)
+		VALUES(?, 'public', ?, ?, ?, ?, ?, ?, ?, ?)`, p.EventID, p.ID, body.Signature, sigFaction, text, t, t+int64(delay), delivered, as); err != nil {
 		writeErr(w, http.StatusInternalServerError, "db")
 		return
 	}

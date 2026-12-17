@@ -38,8 +38,12 @@ func (a *App) scanTraitorCode(w http.ResponseWriter, p *Player, code string) {
 			writeErr(w, http.StatusConflict, "task_inactive")
 			return
 		}
-		if _, err := a.db.Exec("INSERT INTO tr_chain_scans(event_id, round, player_id, at) VALUES(?, ?, ?, ?)", p.EventID, st.Round, p.ID, now()); err != nil {
+		if a.chainRescanAt(st, p) != 0 {
 			writeErr(w, http.StatusConflict, "already_scanned")
+			return
+		}
+		if _, err := a.db.Exec("INSERT INTO tr_chain_scans(event_id, round, player_id, at) VALUES(?, ?, ?, ?)", p.EventID, st.Round, p.ID, now()); err != nil {
+			writeErr(w, http.StatusInternalServerError, "db")
 			return
 		}
 		if c := a.chainStatus(st); c.Streak >= st.Need && st.Need > 0 {
@@ -61,6 +65,23 @@ func (a *App) scanTraitorCode(w http.ResponseWriter, p *Player, code string) {
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"kind": "puzzle", "which": kind[len(kind)-1:], "accepted": true})
 	}
+}
+
+// chainRescanAt says when a player may scan the chain of this round (again): 0 = now, -1 = never.
+// The faithful scan once a round; a traitor may come back after a pause and break the row again.
+func (a *App) chainRescanAt(st *trStateRow, p *Player) int64 {
+	var last int64
+	_ = a.db.QueryRow("SELECT COALESCE(MAX(at), 0) FROM tr_chain_scans WHERE event_id = ? AND round = ? AND player_id = ?",
+		st.EventID, st.Round, p.ID).Scan(&last)
+	switch {
+	case last == 0:
+		return 0
+	case p.Side != SideTraitor:
+		return -1
+	case now() >= last+trChainRescanSeconds:
+		return 0
+	}
+	return last + trChainRescanSeconds
 }
 
 type chainView struct {
@@ -150,11 +171,12 @@ func (a *App) taskView(st *trStateRow, p *Player) map[string]any {
 	switch taskKind(st.Round) {
 	case "chain":
 		v["kind"] = "chain"
-		var n int
-		_ = a.db.QueryRow("SELECT COUNT(*) FROM tr_chain_scans WHERE event_id = ? AND round = ? AND player_id = ?", st.EventID, st.Round, p.ID).Scan(&n)
-		v["scanned"] = n > 0
+		at := a.chainRescanAt(st, p)
+		v["scanned"] = at != 0
 		if p.Side == SideTraitor {
 			v["chain"] = a.chainStatus(st)
+			v["rescanAt"] = max(at, 0)
+			v["rescanSeconds"] = trChainRescanSeconds
 		}
 	case "puzzle":
 		v["kind"] = "puzzle"

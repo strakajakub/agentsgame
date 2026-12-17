@@ -18,12 +18,13 @@ Obsah: [pravidla](#pravidla) · [co připravit](#co-připravit-předměty) · [c
 | Odměna (3 min) | Živí hlasují o agentním jménu, kterého se odměna týká. |
 | Orákulum (3 min) | Jen ve 2. a 4. kole. Živí odhlasují agenta a Ústředí veřejně a pravdivě řekne, jestli je zrádce. |
 | Soud (15 min) | Debata nahlas, pak hlasování pro skutečné jméno. Při remíze se hlasuje znovu jen mezi nimi, pak rozhodne los. Popravený odhalí agentní jméno i stranu. |
-| Noc (5 min) | Zrádci na tajném boardu hlasují o oběti. Ráno Ústředí oznámí oběť a **stopu**: agentní jméno jednoho žijícího zrádce. Po 5. soudu už noc není. |
+| Noc (5 min) | Zrádci na tajném boardu hlasují o oběti. Ráno Ústředí oznámí oběť a někdy i **stopu**: agentní jméno jednoho žijícího zrádce. Stop je o dvě méně než zrádců (při 3 zrádcích jedna, při 4 dvě, při 2 žádná), takže dva zrádci zůstanou bez stopy až do konce. Po 5. soudu už noc není. |
 
 **Úkol a odměna.** Úkol je každé kolo stejný: **Řetěz**.
 
 - Plakát s QR musí těsně po sobě naskenovat třetina živých věrných. Každý smí v kole skenovat jen jednou.
 - Jediný zrádce, který se do řady vloží, ji přeruší. Jakmile se řada jednou povede, už ji nic nezkazí.
+- **Jen pro organizátora a zrádce:** zrádce smí skenovat opakovaně, vždy po 30 vteřinách, a řadu tak přerušit víckrát. Hráčům se to neříká; zrádci to mají napsané v tajné poradě. Věrní se brání tím, že řadu naskenují rychle za sebou.
 - Povedlo se: věrní odhlasují agentní jméno a Ústředí **pravdivě** oznámí, kdo se za ním skrývá.
 - Nepovedlo se: Ústředí oznámí **lež** (falešného hráče vyberou zrádci).
 - Hlasování i oznámení vypadají v obou případech stejně. Jestli se Řetěz povedl, vidí jen zrádci a organizátor.
@@ -38,8 +39,10 @@ Platí oba vytištěné plakáty (I i II) v kterémkoli kole. Stačí vám jeden
 
 **Ukázání identity.** Kdokoli živý může v aplikaci (Akce → Ukázat identitu) zobrazit QR. Platí minutu a jen pro jedno naskenování, takže ho nejde vyfotit a poslat dál; pro dalšího člověka se zobrazí nový. Kdo ho naskenuje, uvidí jeho skutečné i agentní jméno (stranu ne) a má ho uložené v seznamu.
 
-- Věrného, kterého takto vidělo aspoň **50 % ostatních živých hráčů** (nastavíte před startem), Ústředí veřejně označí za prověřeného věrného ✅ v seznamu hráčů. Agentní jméno se přitom nezveřejňuje.
-- Zrádce se prověřit nemůže, ani když se ukáže všem. **Zrádce si ale může vybrat, které agentní jméno druhý uvidí** (vlastní, nebo jméno kteréhokoli živého agenta). Nastavuje si to předem v tajné poradě zrádců (záložka Zprávy), aby obrazovka s QR vypadala u všech stejně. Když totéž jméno ukážou dva lidé, jeden z nich je zrádce.
+- V každém kole se hráč smí ukázat nejvýš **dvěma** lidem.
+- Věrného, kterého takto vidělo aspoň **50 % ostatních živých hráčů** (nastavíte před startem), může Ústředí veřejně označit za prověřeného věrného ✅ v seznamu hráčů. Prověřuje **nejvýš jednoho za kolo, vždy ráno po noci**: toho, koho vidělo nejvíc lidí. Agentní jméno se přitom nezveřejňuje.
+- Zrádce se prověřit nemůže, ani když se ukáže všem.
+- **Zrádce se může vydávat za jiného živého agenta.** Nastaví si to v tajné poradě zrádců (záložka Zprávy) a pod zvoleným jménem pak jde jeho QR s identitou, podepsané příspěvky na Veřejné i soukromé zprávy. Odpovědi na takové zprávy dostane skutečný majitel jména. Důkaz „napiš mi pod svým agentním jménem slovo X“ proto nic nedokazuje; když ale totéž jméno používají dva lidé, jeden z nich je zrádce.
 - Kdo se ukazuje a prověření nepřichází, je podezřelý; kdo se ukázat odmítá, taky.
 - Riziko: věrného, který se ukázal některému zrádci, mohou zrádci v noci zavraždit **navíc** k běžné oběti (nejvýš jeden takový za noc, hlasují o něm zvlášť). Ústředí u takové oběti oznámí, že se ukázala zrádci, takže věrní vědí, že mezi těmi, komu se ukázala, je zrádce.
 - Medikova ochrana platí i proti této vraždě.
@@ -121,7 +124,7 @@ Kol je vždy nejvýš 5. V malé hře může skončit dřív: zrádci vyhrají, 
 | 0:20 | Ukončit úkol, hlasuje se o odtajnění. | *Další: Odměna* |
 | 0:23 | Ústředí odtajní agenta. Začíná soud: 10 min debata, 5 min hlasování. | *Další: Soud* |
 | 0:38 | Vyhlásit popraveného, dát černou nálepku. | *Další: Noc* |
-| 0:43 | Vyhlásit oběť (nebo oběti) a stopu, dát černou nálepku. Začíná kolo 2. | *Další: Úkol* |
+| 0:43 | Vyhlásit oběť (nebo oběti), případně stopu a prověřeného, dát černou nálepku. Začíná kolo 2. | *Další: Úkol* |
 | 0:43–2:55 | Kola 2–5 stejně: Řetěz → odměna → (ve 2. a 4. kole orákulum) → soud → noc. | *Další* |
 | 2:55 | Po 5. soudu konec, aplikace vyhlásí vítěze a jména zrádců. | |
 

@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"strings"
 
 	_ "modernc.org/sqlite"
 )
@@ -265,8 +266,7 @@ CREATE TABLE IF NOT EXISTS tr_chain_scans (
 	event_id  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
 	round     INTEGER NOT NULL,
 	player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
-	at        INTEGER NOT NULL,
-	UNIQUE(event_id, round, player_id)
+	at        INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS tr_results (
 	event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
@@ -349,20 +349,44 @@ func openDB(path string) (*sql.DB, error) {
 		"ALTER TABLE events ADD COLUMN act INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE events ADD COLUMN act_started_at INTEGER",
 		"ALTER TABLE ability_uses ADD COLUMN target_faction_id INTEGER",
-		"ALTER TABLE events ADD COLUMN config TEXT", // game settings (JSON): act names, code names, trigger texts
+		"ALTER TABLE events ADD COLUMN config TEXT",                           // game settings (JSON): act names, code names, trigger texts
 		"ALTER TABLE events ADD COLUMN mode TEXT NOT NULL DEFAULT 'factions'", // factions | traitors
-		"ALTER TABLE players ADD COLUMN side TEXT",                             // traitors mode: traitor | faithful
+		"ALTER TABLE players ADD COLUMN side TEXT",                            // traitors mode: traitor | faithful
 		"ALTER TABLE players ADD COLUMN dead_at INTEGER",
 		"ALTER TABLE players ADD COLUMN death_kind TEXT", // executed | murdered
 		"ALTER TABLE players ADD COLUMN medic_shield_used INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE players ADD COLUMN side_pref TEXT NOT NULL DEFAULT ''",
 		"ALTER TABLE players ADD COLUMN verified_at INTEGER",
 		"ALTER TABLE players ADD COLUMN pose_id INTEGER NOT NULL DEFAULT 0",
+		"ALTER TABLE tr_shows ADD COLUMN round INTEGER NOT NULL DEFAULT 0",
+		"ALTER TABLE dm_messages ADD COLUMN as_id INTEGER NOT NULL DEFAULT 0",
+		"ALTER TABLE messages ADD COLUMN as_player_id INTEGER",
 		"ALTER TABLE tr_show_codes ADD COLUMN claim_id INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE tr_shows ADD COLUMN claim_id INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE tr_state ADD COLUMN show_percent INTEGER NOT NULL DEFAULT 0",
 	} {
 		_, _ = db.Exec(m)
+	}
+	// Traitors may scan the chain more than once: older databases have a UNIQUE that forbids it.
+	var chainSQL string
+	_ = db.QueryRow("SELECT sql FROM sqlite_master WHERE name = 'tr_chain_scans'").Scan(&chainSQL)
+	if strings.Contains(chainSQL, "UNIQUE") {
+		for _, m := range []string{
+			"ALTER TABLE tr_chain_scans RENAME TO tr_chain_scans_old",
+			`CREATE TABLE tr_chain_scans (
+				id        INTEGER PRIMARY KEY,
+				event_id  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+				round     INTEGER NOT NULL,
+				player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+				at        INTEGER NOT NULL
+			)`,
+			"INSERT INTO tr_chain_scans(id, event_id, round, player_id, at) SELECT id, event_id, round, player_id, at FROM tr_chain_scans_old",
+			"DROP TABLE tr_chain_scans_old",
+		} {
+			if _, err := db.Exec(m); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return db, nil
 }
