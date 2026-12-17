@@ -6,7 +6,7 @@ Obsah: [pravidla](#pravidla) · [co připravit](#co-připravit-předměty) · [c
 
 ## Pravidla
 
-**Strany.** Aplikace na startu tajně vylosuje **zrádce** (3 při 12–23 hráčích, 4 od 24). Zrádci se navzájem znají. Ostatní jsou **věrní**.
+**Strany.** Aplikace na startu tajně vylosuje **zrádce** (2 při 10–11 hráčích, 3 při 12–23, 4 od 24; počet jde před startem přepsat). Zrádci se navzájem znají. Ostatní jsou **věrní**.
 
 **Dvě jména.** Každý má agentní jméno. V aplikaci se píše jen pod ním a nikdo neví, kdo je kdo. Popravuje a vraždí se ale skutečný člověk. Věrní skládají dvě informace: *který agent je zrádce* a *kdo se za tím agentem skrývá*.
 
