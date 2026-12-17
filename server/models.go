@@ -114,7 +114,7 @@ type Player struct {
 	ParalyzedUntil int64
 	Side           string // traitors mode: traitor | faithful
 	DeadAt         int64
-	DeathKind      string // executed | murdered
+	DeathKind      string // executed | murdered | removed (by the organizer)
 }
 
 // Alive is false for executed and murdered players of the traitors mode.

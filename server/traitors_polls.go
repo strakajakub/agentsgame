@@ -287,10 +287,6 @@ func (a *App) handleTrVote(w http.ResponseWriter, r *http.Request, p *Player) {
 		writeErr(w, http.StatusBadRequest, "bad_target")
 		return
 	}
-	if poll.Kind == PollTrial && target.ID == p.ID {
-		writeErr(w, http.StatusBadRequest, "not_self")
-		return
-	}
 	if _, err := a.db.Exec(`INSERT INTO tr_votes(poll_id, voter_id, target_id) VALUES(?, ?, ?)
 		ON CONFLICT(poll_id, voter_id) DO UPDATE SET target_id = excluded.target_id`, poll.ID, p.ID, target.ID); err != nil {
 		writeErr(w, http.StatusInternalServerError, "db")

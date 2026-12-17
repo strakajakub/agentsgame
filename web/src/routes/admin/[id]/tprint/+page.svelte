@@ -12,7 +12,7 @@
 	let codes = $state<Record<string, string>>({});
 	let size = $state<'a4' | 'a3'>('a4');
 	let rulesCopies = $state(4);
-	let show = $state({ posters: true, puzzles: false, rules: true });
+	let show = $state({ posters: true, puzzles: false, rules: false });
 	let hasPuzzle = $state(false);
 
 	// A4: 180 mm square cut 4×4, A3: 270 mm square cut 5×5.

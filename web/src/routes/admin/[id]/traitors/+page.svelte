@@ -91,7 +91,7 @@
 		});
 	const life = (p: any) =>
 		confirm(p.alive ? `Vyřadit hráče ${p.realName}?` : `Vrátit hráče ${p.realName} do hry?`) &&
-		act(() => api(`/admin/players/${p.id}/life`, { alive: !p.alive, kind: 'executed' }));
+		act(() => api(`/admin/players/${p.id}/life`, { alive: !p.alive }));
 	const remove = (p: any) => confirm(`Smazat hráče ${p.realName}?`) && act(() => api(`/admin/players/${p.id}`, undefined, 'DELETE'));
 	const hasAssassin = $derived((d?.abilities ?? []).includes('assassin'));
 	const hasAbilities = $derived((d?.abilities ?? []).length > 0);
@@ -143,8 +143,9 @@
 	{:else}
 		<p><a href={`/admin/${id}`}>← {d.event.name}</a></p>
 		<div class="row links">
-			<a class="btn ghost" href={`/admin/${id}/print`} target="_blank">Tisk: jmenovky s QR</a>
-			<a class="btn ghost" href={`/admin/${id}/tprint`} target="_blank">Tisk: plakáty a pravidla</a>
+			<a class="btn" href={`/admin/${id}/checkin`} target="_blank">Přihlášení hráčů: QR na obrazovce</a>
+			<a class="btn ghost" href={`/admin/${id}/tprint`} target="_blank">Tisk: plakát Řetěz</a>
+			<a class="btn ghost" href={`/admin/${id}/print`} target="_blank">Tisk: jmenovky s QR (nepovinné)</a>
 			{#if hasAssassin}<a class="btn ghost" href={`/admin/${id}/stickers`} target="_blank">Tisk: jedové nálepky</a>{/if}
 			<a class="btn ghost" href={`/screen/${id}`} target="_blank">Plátno</a>
 		</div>
@@ -157,7 +158,8 @@
 					<b>Postup:</b>
 					<ol>
 						<li>Vložte jména hráčů a kliknutím na jméno označte přání (🗡 zrádce, 🛡 věrný).</li>
-						<li>Vytiskněte vše z odkazů nahoře. Jmenovky s QR tiskněte až po zapsání všech hráčů.</li>
+						<li>Vytiskněte plakát Řetěz (odkaz nahoře). Nic dalšího tisknout nemusíte.</li>
+						<li>Až budou zapsaní všichni, otevřete „Přihlášení hráčů“ a nechte každého naskenovat jeho QR z obrazovky. U jména vidíte, kdo už je přihlášený.</li>
 						<li>Vylepte plakát Řetěz a zapište dole, kde visí.</li>
 						<li>Rozdejte jmenovky, nechte hráče naskenovat QR a vysvětlete pravidla.</li>
 						<li>Zkontrolujte počet zrádců a spusťte hru. Tím začíná 1. kolo.</li>
@@ -305,7 +307,7 @@
 								{#if hasAbilities}<td>{showTruth && p.ability ? roleName(p.ability) : showTruth ? '—' : '•••'}</td>{/if}
 								<td>{p.seenBy}/{d.showNeeded}{p.verified ? ' ✅' : ''}</td>
 								<td>
-									{#if !p.alive}⬛ {p.deathKind === 'murdered' ? 'zavražděn' : 'popraven'}
+									{#if !p.alive}⬛ {p.deathKind === 'murdered' ? 'zavražděn' : p.deathKind === 'removed' ? 'vyřazen ručně' : 'popraven'}
 									{:else if p.paralyzedUntil > now}paralýza {countdown(p.paralyzedUntil - now)}
 									{:else}ve hře{/if}
 									{#if showTruth && p.immune}· 🛡{/if}

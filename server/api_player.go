@@ -26,6 +26,12 @@ func (a *App) handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusUnauthorized, "unknown_token")
 		return
 	}
+	// The organizer's check-in screen shows who has already opened his entry code.
+	if res, err := a.db.Exec("UPDATE players SET joined_at = ? WHERE id = ? AND joined_at IS NULL", now(), p.ID); err == nil {
+		if n, _ := res.RowsAffected(); n > 0 {
+			a.hub.publish(p.EventID, "admin", map[int64]bool{0: true}) // only the organizer and the screens
+		}
+	}
 	setCookie(w, r, playerCookie, p.Token, 60*24*3600)
 	ok(w)
 }

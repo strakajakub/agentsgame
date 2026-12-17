@@ -804,13 +804,13 @@ func (a *App) handleAdminTraitors(w http.ResponseWriter, r *http.Request) {
 		if len(roles) > 0 {
 			role = roles[0].Role
 		}
-		var shield bool
+		var shield, joined bool
 		var pref string
-		_ = a.db.QueryRow("SELECT medic_shield_used, side_pref FROM players WHERE id = ?", p.ID).Scan(&shield, &pref)
+		_ = a.db.QueryRow("SELECT medic_shield_used, side_pref, joined_at IS NOT NULL FROM players WHERE id = ?", p.ID).Scan(&shield, &pref, &joined)
 		list = append(list, map[string]any{
 			"id": p.ID, "realName": p.RealName, "agentName": p.AgentName, "side": p.Side, "ability": role,
 			"alive": p.Alive(), "deathKind": p.DeathKind, "paralyzedUntil": p.ParalyzedUntil, "shieldUsed": shield,
-			"immune": a.immune(id, st.Round, p.ID), "pref": pref,
+			"immune": a.immune(id, st.Round, p.ID), "pref": pref, "token": p.Token, "joined": joined,
 			"seenBy": a.seenBy(p.ID), "verified": a.verified(p.ID),
 		})
 	}
@@ -916,9 +916,10 @@ func (a *App) handleAdminLife(w http.ResponseWriter, r *http.Request) {
 	if body.Alive {
 		_, _ = a.db.Exec("UPDATE players SET dead_at = NULL, death_kind = NULL WHERE id = ?", id)
 	} else {
-		kind := "executed"
-		if body.Kind == "murdered" {
-			kind = "murdered"
+		// Taken out by the organizer: recorded as such, the side stays secret until the end.
+		kind := "removed"
+		if body.Kind == "murdered" || body.Kind == "executed" {
+			kind = body.Kind
 		}
 		_, _ = a.db.Exec("UPDATE players SET dead_at = ?, death_kind = ? WHERE id = ?", now(), kind, id)
 	}

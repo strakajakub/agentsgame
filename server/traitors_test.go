@@ -232,9 +232,6 @@ func TestPollPluralityAndRevote(t *testing.T) {
 	g.vote(f[0], PollTrial, f[2]) // re-vote overwrites
 	g.vote(f[1], PollTrial, f[2])
 	g.vote(f[3], PollTrial, f[1])
-	if code := g.vote(f[4], PollTrial, f[4]); code != http.StatusBadRequest {
-		t.Fatalf("self vote = %d", code)
-	}
 	g.next()
 	if !g.dead(f[2]) || g.dead(f[1]) {
 		t.Fatal("plurality winner should be executed")
@@ -1501,5 +1498,57 @@ func TestShowLimitHoldsAgainstParallelCodes(t *testing.T) {
 	g.app.db.QueryRow("SELECT COUNT(*) FROM tr_shows WHERE shower_id = ?", g.players[f[0]].ID).Scan(&n)
 	if n != 2 {
 		t.Fatalf("shows = %d", n)
+	}
+}
+
+// adminPlayer returns the organizer's view of one player.
+func (g *testGame) adminPlayer(i int) map[string]any {
+	g.t.Helper()
+	for _, x := range g.mustOK("GET", fmt.Sprintf("/api/admin/events/%d/traitors", g.eventID), admin, nil)["players"].([]any) {
+		if p := x.(map[string]any); int64(p["id"].(float64)) == g.players[i].ID {
+			return p
+		}
+	}
+	g.t.Fatal("player missing in the admin view")
+	return nil
+}
+
+func TestManualRemovalIsRecordedAsSuch(t *testing.T) {
+	g := newTraitorGame(t, 12, 3)
+	tr := g.bySide(SideTraitor)
+	g.mustOK("POST", fmt.Sprintf("/api/admin/players/%d/life", g.players[tr[0]].ID), admin, map[string]any{"alive": false})
+	if k := g.adminPlayer(tr[0])["deathKind"]; k != "removed" {
+		t.Fatalf("deathKind = %v", k)
+	}
+	// Unlike an execution it does not give away the side.
+	for _, x := range g.mustOK("GET", "/api/t/state", 0, nil)["dead"].([]any) {
+		d := x.(map[string]any)
+		if d["kind"] != "removed" || d["side"] != nil {
+			t.Fatalf("public record = %v", d)
+		}
+	}
+}
+
+func TestTrialAllowsVotingForOneself(t *testing.T) {
+	g := newTraitorGame(t, 12, 3)
+	g.toPhase(PhaseTrial)
+	f := g.bySide(SideFaithful)
+	if code := g.vote(f[0], PollTrial, f[0]); code != http.StatusOK {
+		t.Fatalf("self vote = %d", code)
+	}
+	g.next()
+	if !g.dead(f[0]) {
+		t.Fatal("the only vote was for himself, he should be executed")
+	}
+}
+
+func TestLoginMarksPlayerAsJoined(t *testing.T) {
+	g := newTraitorSetup(t, 6)
+	if p := g.adminPlayer(2); p["joined"] != false || p["token"] != g.players[2].Token {
+		t.Fatalf("before login: %v", p)
+	}
+	g.mustOK("POST", "/api/login", -1, map[string]any{"token": g.players[2].Token})
+	if g.adminPlayer(2)["joined"] != true || g.adminPlayer(3)["joined"] != false {
+		t.Fatal("joined flag wrong after login")
 	}
 }

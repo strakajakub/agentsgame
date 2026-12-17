@@ -42,7 +42,9 @@ Platí oba vytištěné plakáty (I i II) v kterémkoli kole. Stačí vám jeden
 
 **Přehled „kdo je kdo“.** Každý má na záložce Hra seznam živých hráčů a po podržení tlačítka u každého agentní jméno, pokud ho zná, s poznámkou, jak se ho dozvěděl: spoluzrádce (zrádci od začátku), ukázání identity přes QR, odtajnění Ústředím (s číslem kola). Pod tím jsou agentní jména, která zatím nikomu nepřiřadil. Přehled ukazuje tvrzení, ne jistoty: QR od zrádce a odtajnění po zmařeném Řetězu mohou lhát.
 
-**Vyřazení** (popravení i zavraždění) dostanou černou nálepku, v aplikaci už jen čtou a o hře mlčí.
+**Vyřazení** (popravení i zavraždění) dostanou černou nálepku, v aplikaci už jen čtou a o hře mlčí. Koho ze hry vyřadí organizátor ručně (odešel domů), je v seznamu veden jako „vyřazen organizátorem“ a jeho strana zůstane tajná až do konce.
+
+**Soud.** Hlasovat lze pro kohokoli živého, i pro sebe.
 
 **Zakázáno:** ukazovat displej, půjčovat telefon, fotit cizí obrazovky. Lhát je povoleno.
 
@@ -52,11 +54,12 @@ Platí oba vytištěné plakáty (I i II) v kterémkoli kole. Stačí vám jeden
 
 | Co | Kolik | Odkud |
 | --- | --- | --- |
-| Jmenovky s přihlašovacím QR | 1 na hráče | *Tisk: jmenovky s QR*, nastříhat, do obálek se jménem |
-| Plakát Řetěz (I, II jako náhradní) | 1–2 listy A4 | *Tisk: plakáty a pravidla* |
-| Pravidla pro hráče | 1 na 2–3 hráče (4 kopie na A4) | tamtéž |
+| Plakát Řetěz (I, II jako náhradní) | 1–2 listy A4 | *Tisk: plakát Řetěz*. **Jediný nutný tisk.** |
+| Počítač s obrazovkou na přihlášení hráčů | 1 | stránka *Přihlášení hráčů: QR na obrazovce* |
+| Jmenovky s přihlašovacím QR | nepovinné | *Tisk: jmenovky s QR*, jen kdybyste nechtěli přihlašovat z obrazovky |
+| Pravidla pro hráče na papíře | nepovinné | *Tisk: plakát Řetěz*, zaškrtnout „pravidla“; jinak stačí prezentace a nápověda v aplikaci |
 | Černé nálepky pro vyřazené | 10–12 | koupit (kulaté černé etikety cca 3 cm) |
-| Obálky, nůžky, lepicí páska nebo guma na plakáty | | |
+| Lepicí páska nebo guma na plakát | | |
 | Projektor nebo TV s prohlížečem | 1, nepovinné | stránka *Plátno* |
 | Wi-Fi nebo dobrý signál, nabíječky | | hráči mají telefony celý večer v ruce |
 
@@ -70,7 +73,7 @@ Počet hráčů (10–20) a jména znáte až na místě, proto se hráči zapis
 
 1. Nasadit aplikaci na server s HTTPS (viz [Nasazení](#nasazení)) a ověřit ji na dvou telefonech (iPhone i Android).
 2. Koupit černé nálepky.
-3. V `/admin` založit event (hra *Zrádci*). Tím vzniknou kódy plakátů, takže **plakáty a pravidla jde vytisknout hned**, na počtu hráčů nezávisí.
+3. V `/admin` založit event (hra *Zrádci*). Tím vzniknou kódy plakátů, takže **plakát jde vytisknout hned**, na počtu hráčů nezávisí.
 4. Zkusit si se dvěma lidmi jedno kolo na zkušebním eventu.
 
 **V den hry: zápis hráčů (když víte, kdo hraje)**
@@ -78,21 +81,21 @@ Počet hráčů (10–20) a jména znáte až na místě, proto se hráči zapis
 1. Na stránce řízení hry vložit jména, jedno na řádek. Používejte jména, pod kterými se lidé znají; podle nich se hlasuje u soudu.
 2. Každého se **mezi čtyřma očima** zeptat, jestli chce být zrádce, věrný, nebo je mu to jedno, a kliknutím na jméno to označit (🗡 / 🛡). Přání vidí jen organizátor. Los obsadí zrádce nejdřív z dobrovolníků; kdo zrádcem být nechce, přijde na řadu až poslední. Je-li dobrovolníků víc než míst, rozhodne mezi nimi los.
 3. Zkontrolovat počet zrádců (aplikace navrhne 2 pro 10–11 hráčů, 3 pro 12–20) a případně ho přepsat.
-4. Vytisknout **jmenovky s QR** (*Tisk: jmenovky s QR*), rozstříhat, každou do obálky se jménem. Tohle je jediný tisk, který musí počkat na seznam hráčů.
+4. Otevřít na počítači **Přihlášení hráčů: QR na obrazovce**. Nic se netiskne.
 
 **V den hry: příprava herní zóny**
 
 1. Vylepit plakát **Řetěz I** na viditelné místo, kde se dá stát ve frontě a kde na řadu všichni vidí.
 2. Plakát **Řetěz II** si nechte v záloze, nebo ho pověste na druhé místo (platí oba).
 3. Určit místo, kde se vyzvedává černá nálepka.
-5. Všechna umístění zapsat na stránce řízení hry do *Kde co je*.
-6. Zapnout plátno (`/screen/<id>`) a zkontrolovat Wi-Fi.
+4. Všechna umístění zapsat na stránce řízení hry do *Kde co je*.
+5. Zapnout plátno (`/screen/<id>`) a zkontrolovat Wi-Fi.
 
 **Začátek hry**
 
-1. Každý dostane obálku se jmenovkou, naskenuje QR fotoaparátem a nechá si stránku otevřenou. Na iPhonu: Sdílet → Přidat na plochu, pak povolit notifikace.
-2. Kdo nakonec nehraje, toho smažte křížkem u jména; kdo přišel navíc, toho dopište a dotiskněte mu jmenovku. Po startu už hráče přidat ani smazat nejde.
-3. Rozdat pravidla a 5 minut je vysvětlit. Říct, kde visí plakát Řetěz a kde se vyzvedává černá nálepka.
+1. Hráči chodí po jednom k počítači. Na stránce *Přihlášení hráčů* kliknete na jeho jméno (nebo *Další nepřihlášený*), on naskenuje QR z obrazovky fotoaparátem a nechá si stránku otevřenou. U jména se objeví ✓. Kódy se ukazují po jednom, aby si nikdo nenaskenoval cizí; obrazovku nenatáčejte do místnosti ani na plátno. Na iPhonu: Sdílet → Přidat na plochu, pak povolit notifikace.
+2. Kdo nakonec nehraje, toho smažte křížkem u jména; kdo přišel navíc, toho dopište a přihlaste stejně z obrazovky. Po startu už hráče přidat ani smazat nejde.
+3. Promítnout prezentaci a 5 minut vysvětlit pravidla. Říct, kde visí plakát Řetěz a kde se vyzvedává černá nálepka.
 4. *Spustit hru*.
 
 **Jak se hra přizpůsobí počtu hráčů**
