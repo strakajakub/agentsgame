@@ -37,8 +37,8 @@
 		murder: 'Zrádci – vražda',
 		fake: 'Zrádci – koho falešně označit'
 	};
-	const taskName: Record<number, string> = { 1: 'Řetěz I', 2: 'Puzzle A + B', 3: 'Řetěz II (ukrytý plakát)', 4: 'Operace Přípitky', 5: 'bez úkolu' };
-	const kindLabel: Record<string, string> = { chain1: 'Plakát Řetěz I', chain2: 'Plakát Řetěz II', puzzleA: 'Puzzle A', puzzleB: 'Puzzle B', stickers: 'Krabička s jedovými nálepkami' };
+	const taskLabel: Record<string, string> = { chain: 'Řetěz', puzzle: 'Puzzle A + B', toasts: 'Operace Přípitky' };
+	const kindLabel: Record<string, string> = { chain1: 'Plakát Řetěz I', chain2: 'Plakát Řetěz II (náhradní / druhé místo)', stickers: 'Krabička s jedovými nálepkami' };
 
 	async function load() {
 		try {
@@ -107,10 +107,9 @@
 		switch (d.state.phase) {
 			case 'task':
 				return [
-					r === 1 ? 'Řekněte, kde visí plakát Řetěz I. Hráči se domlouvají, kdo půjde do řady, a skenují.' : '',
-					r === 2 ? 'Dejte obálky s puzzle A a B na dva stoly. Složené puzzle ukáže kód, který hráč opíše do aplikace.' : '',
-					r === 3 ? 'Plakát Řetěz II je ukrytý. Pošlete k němu stopu přes Hlášení Ústředí níže.' : '',
-					r === 4 ? 'Vyzvěte všechny k přípitku. Každý si připije se třemi lidmi a oba to potvrdí v aplikaci.' : '',
+					d.task.kind === 'chain' ? (r === 1 ? 'Řekněte, kde visí plakát Řetěz. ' : '') + 'Hráči se domlouvají, kdo půjde do řady, a skenují plakát. Platí oba plakáty (I i II), každý hráč smí v kole skenovat jen jednou.' : '',
+					d.task.kind === 'puzzle' ? 'Dejte obálky s puzzle A a B na dva stoly. Složené puzzle ukáže kód, který hráč opíše do aplikace.' : '',
+					d.task.kind === 'toasts' ? 'Vyzvěte všechny k přípitku. Každý si připije se třemi lidmi a oba to potvrdí v aplikaci.' : '',
 					'Úkol běží, dokud ho neukončíte. Tlačítko „Další“ ho uzavře a otevře hlasování o odměně. Nesplněný úkol znamená žádnou odměnu (u Řetězu lživé odtajnění).'
 				];
 			case 'reward':
@@ -143,7 +142,7 @@
 		<p><a href={`/admin/${id}`}>← {d.event.name}</a></p>
 		<div class="row links">
 			<a class="btn ghost" href={`/admin/${id}/print`} target="_blank">Tisk: jmenovky s QR</a>
-			<a class="btn ghost" href={`/admin/${id}/tprint`} target="_blank">Tisk: plakáty, puzzle, pravidla</a>
+			<a class="btn ghost" href={`/admin/${id}/tprint`} target="_blank">Tisk: plakáty a pravidla</a>
 			<a class="btn ghost" href={`/admin/${id}/stickers`} target="_blank">Tisk: jedové nálepky</a>
 			<a class="btn ghost" href={`/screen/${id}`} target="_blank">Plátno</a>
 		</div>
@@ -157,7 +156,7 @@
 					<ol>
 						<li>Vložte jména hráčů a kliknutím na jméno označte přání (🗡 zrádce, 🛡 věrný).</li>
 						<li>Vygenerujte jedové nálepky a vytiskněte vše z odkazů nahoře. Jmenovky s QR tiskněte až po zapsání všech hráčů.</li>
-						<li>Rozmístěte plakáty, puzzle a krabičku s jedem a zapište dole, kde co je.</li>
+						<li>Vylepte plakát Řetěz, položte krabičku s jedem a zapište dole, kde co je.</li>
 						<li>Rozdejte jmenovky, nechte hráče naskenovat QR a vysvětlete pravidla.</li>
 						<li>Zkontrolujte počet zrádců a spusťte hru. Tím začíná 1. kolo.</li>
 					</ol>
@@ -204,7 +203,7 @@
 					<div class="grow">
 						<h1>Kolo {d.state.round}/5 · {phaseName[d.state.phase]}</h1>
 						<p class="muted">
-							Úkol kola: {taskName[d.state.round]}
+							Úkol kola: {taskLabel[d.tasks?.[d.state.round]] ?? 'bez úkolu'}
 							{#if d.state.phase !== 'ended'}· {left > 0 ? `zbývá asi ${countdown(left)}` : 'čas vypršel'}{/if}
 						</p>
 					</div>
@@ -228,7 +227,7 @@
 				</p>
 			</div>
 
-			{#if d.task.kind === 'chain'}
+			{#if d.task.kind === 'chain' && d.state.phase !== 'ended'}
 				<div class="card">
 					<h2>Řetěz {d.task.chain.ok ? '✔ povedl se' : '✘ zatím ne'}</h2>
 					<p class="help">Pořadí skenů. Červeně je zrádce: ten řadu věrných přeruší. Jakmile se řada jednou povede, už ji nic nezkazí. Tohle vidíte jen vy a zrádci.</p>

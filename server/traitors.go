@@ -56,10 +56,9 @@ func defaultTraitors(players int) int {
 }
 
 var trTexts = map[string]Text{
-	"task1":          {CS: "🔗 Kolo 1 – ŘETĚZ. Najděte plakát s QR kódem. Každý smí skenovat jen jednou. Když ho těsně po sobě naskenuje dost věrných, Ústředí pravdivě odtajní, kdo se skrývá za jedním agentním jménem. Vloudí-li se mezi ně zrádce, dostanete lež.", EN: "🔗 Round 1 – THE CHAIN. Find the QR poster. Everyone may scan only once. If enough faithful scan it right after each other, HQ truthfully reveals who hides behind one agent name. If a traitor slips in, you get a lie."},
-	"task2":          {CS: "🧩 Kolo 2 – PUZZLE. Složte dvě puzzle a kód z každého opište do aplikace (Akce → Skener). Puzzle A: Ústředí pravdivě odtajní jednoho agenta. Puzzle B: jeden agent bude dnes v noci nedotknutelný.", EN: "🧩 Round 2 – PUZZLES. Assemble two puzzles and type the code from each into the app (Actions → Scanner). Puzzle A: HQ truthfully reveals one agent. Puzzle B: one agent cannot be murdered tonight."},
-	"task3":          {CS: "🔗 Kolo 3 – ŘETĚZ II. Plakát je tentokrát ukrytý. Pravidla stejná: každý jen jednou, věrní těsně po sobě.", EN: "🔗 Round 3 – THE CHAIN II. This time the poster is hidden. Same rules: once each, the faithful right after each other."},
-	"task4":          {CS: "🥂 Kolo 4 – OPERACE PŘÍPITKY. Připijte si na Vánoce se třemi živými hráči a oba to potvrďte v aplikaci. Když to zvládne aspoň 80 % živých, orákulum odpoví dvakrát.", EN: "🥂 Round 4 – OPERATION TOASTS. Toast to Christmas with three living players and both confirm it in the app. If at least 80% of the living make it, the oracle answers twice."},
+	"task_chain":     {CS: "🔗 Kolo %d – ŘETĚZ. Naskenujte plakát s QR kódem. Každý smí skenovat jen jednou. Když ho těsně po sobě naskenuje dost věrných, Ústředí pravdivě odtajní, kdo se skrývá za jedním agentním jménem. Vloudí-li se mezi ně zrádce, dostanete lež.", EN: "🔗 Round %d – THE CHAIN. Scan the QR poster. Everyone may scan only once. If enough faithful scan it right after each other, HQ truthfully reveals who hides behind one agent name. If a traitor slips in, you get a lie."},
+	"task_puzzle":    {CS: "🧩 Kolo %d – PUZZLE. Složte dvě puzzle a kód z každého opište do aplikace (Akce → Skener). Puzzle A: Ústředí pravdivě odtajní jednoho agenta. Puzzle B: jeden agent bude dnes v noci nedotknutelný.", EN: "🧩 Round %d – PUZZLES. Assemble two puzzles and type the code from each into the app (Actions → Scanner). Puzzle A: HQ truthfully reveals one agent. Puzzle B: one agent cannot be murdered tonight."},
+	"task_toasts":    {CS: "🥂 Kolo %d – OPERACE PŘÍPITKY. Připijte si na Vánoce se třemi živými hráči a oba to potvrďte v aplikaci. Když to zvládne aspoň 80 %% živých, orákulum odpoví dvakrát.", EN: "🥂 Round %d – OPERATION TOASTS. Toast to Christmas with three living players and both confirm it in the app. If at least 80%% of the living make it, the oracle answers twice."},
 	"puzzle":         {CS: "🧩 Puzzle %s je složené!", EN: "🧩 Puzzle %s is complete!"},
 	"toasts_ok":      {CS: "🥂 Přípitky splněny. Orákulum dnes odpoví dvakrát.", EN: "🥂 Toasts done. The oracle answers twice today."},
 	"toasts_fail":    {CS: "🥂 Přípitků bylo málo (%d %%). Orákulum odpoví jen jednou.", EN: "🥂 Too few toasts (%d%%). The oracle answers only once."},
@@ -291,14 +290,20 @@ func (a *App) ensureCodes(eventID int64) {
 
 // ---- Phase machine -----------------------------------------------------------------------------
 
-func hasTask(round int) bool { return round >= 1 && round <= 4 }
+// trTasks is the task of each round: "chain" (scan the poster in a row), "puzzle" or "toasts".
+// A round that is not listed has no task. The game as played: the Chain every round.
+var trTasks = map[int]string{1: "chain", 2: "chain", 3: "chain", 4: "chain", 5: "chain"}
+
+func taskKind(round int) string { return trTasks[round] }
+
+func hasTask(round int) bool { return taskKind(round) != "" }
 
 func (a *App) rewardDue(st *trStateRow) bool {
-	switch st.Round {
-	case 1, 3:
+	switch taskKind(st.Round) {
+	case "chain":
 		return true
-	case 2:
-		return a.trResult(st.EventID, 2, "puzzleA") == "ok" || a.trResult(st.EventID, 2, "puzzleB") == "ok"
+	case "puzzle":
+		return a.trResult(st.EventID, st.Round, "puzzleA") == "ok" || a.trResult(st.EventID, st.Round, "puzzleB") == "ok"
 	}
 	return false
 }
@@ -310,7 +315,7 @@ func (a *App) oracleAnswers(st *trStateRow) int {
 			n++
 		}
 	}
-	if st.Round == 4 && a.trResult(st.EventID, 4, "toasts") == "ok" {
+	if n > 0 && a.trResult(st.EventID, st.Round, "toasts") == "ok" {
 		n++
 	}
 	return n
@@ -356,17 +361,17 @@ func (a *App) nextPhase(st *trStateRow) (int, string) {
 // enter switches to a phase: stores it, opens its polls and announces it. Callers hold a.mu.
 func (a *App) enter(ev *Event, st *trStateRow, phase string) {
 	st.Phase, st.StartedAt = phase, now()
-	if phase == PhaseTask && (st.Round == 1 || st.Round == 3) {
+	if phase == PhaseTask && taskKind(st.Round) == "chain" {
 		st.Need = (len(a.living(ev.ID, SideFaithful)) + 2) / 3
 	}
 	_, _ = a.db.Exec("UPDATE tr_state SET round = ?, phase = ?, phase_started_at = ?, need = ? WHERE event_id = ?",
 		st.Round, st.Phase, st.StartedAt, st.Need, ev.ID)
 	switch phase {
 	case PhaseTask:
-		a.say(ev, fmt.Sprintf("task%d", st.Round))
+		a.say(ev, "task_"+taskKind(st.Round), st.Round)
 	case PhaseReward:
-		switch st.Round {
-		case 1, 3:
+		switch taskKind(st.Round) {
+		case "chain":
 			a.openPoll(ev.ID, st.Round, PollReveal, nil, false)
 			// The fake poll row is always created, so poll ids do not betray a sabotage;
 			// after a successful chain it is closed at once.
@@ -378,13 +383,13 @@ func (a *App) enter(ev *Event, st *trStateRow, phase string) {
 			}
 			a.traitorNote(ev, trText(ev.Lang, "board_chain", status, ""))
 			a.say(ev, "reward", trText(ev.Lang, "q_reveal"))
-		case 2:
-			if a.trResult(ev.ID, 2, "puzzleA") == "ok" {
-				a.openPoll(ev.ID, 2, PollRevealTrue, nil, false)
+		case "puzzle":
+			if a.trResult(ev.ID, st.Round, "puzzleA") == "ok" {
+				a.openPoll(ev.ID, st.Round, PollRevealTrue, nil, false)
 				a.say(ev, "reward", trText(ev.Lang, "q_reveal"))
 			}
-			if a.trResult(ev.ID, 2, "puzzleB") == "ok" {
-				a.openPoll(ev.ID, 2, PollImmunity, nil, false)
+			if a.trResult(ev.ID, st.Round, "puzzleB") == "ok" {
+				a.openPoll(ev.ID, st.Round, PollImmunity, nil, false)
 				a.say(ev, "reward", trText(ev.Lang, "q_immunity"))
 			}
 		}
@@ -834,7 +839,7 @@ func (a *App) handleAdminTraitors(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"event": ev, "state": st, "players": list, "codes": codes, "notes": notes, "results": results,
 		"polls": a.adminPolls(id), "task": a.adminTask(st), "next": map[string]any{"round": nr, "phase": np},
-		"defaultTraitors": defaultTraitors(len(players)), "showPercent": a.showPercent(id), "showNeeded": a.showNeeded(id), "exposed": a.exposed(id), "phaseSeconds": trPhaseSeconds[st.Phase], "now": now(),
+		"defaultTraitors": defaultTraitors(len(players)), "tasks": trTasks, "showPercent": a.showPercent(id), "showNeeded": a.showNeeded(id), "exposed": a.exposed(id), "phaseSeconds": trPhaseSeconds[st.Phase], "now": now(),
 	})
 }
 

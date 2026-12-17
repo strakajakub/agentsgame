@@ -12,16 +12,19 @@
 	let codes = $state<Record<string, string>>({});
 	let size = $state<'a4' | 'a3'>('a4');
 	let rulesCopies = $state(4);
-	let show = $state({ posters: true, puzzles: true, rules: true });
+	let show = $state({ posters: true, puzzles: false, rules: true });
+	let hasPuzzle = $state(false);
 
 	// A4: 180 mm square cut 4×4, A3: 270 mm square cut 5×5.
 	const grid = $derived(size === 'a3' ? 5 : 4);
 	const side = $derived(size === 'a3' ? 270 : 180);
 
 	onMount(async () => {
-		const d = await api<{ event: { name: string }; codes: Record<string, string> }>(`/admin/events/${id}/traitors`);
+		const d = await api<{ event: { name: string }; codes: Record<string, string>; tasks?: Record<string, string> }>(`/admin/events/${id}/traitors`);
 		eventName = d.event.name;
 		codes = d.codes;
+		hasPuzzle = Object.values(d.tasks ?? {}).includes('puzzle');
+		show.puzzles = hasPuzzle;
 		const out: Record<string, string> = {};
 		for (const [kind, code] of Object.entries(d.codes)) {
 			if (kind.startsWith('chain')) out[kind] = await QRCode.toDataURL(`${location.origin}/q/${code}`, { errorCorrectionLevel: 'M', margin: 2, width: 1200 });
@@ -33,14 +36,16 @@
 <div class="toolbar">
 	<button onclick={() => window.print()}>Tisknout</button>
 	<label><input type="checkbox" bind:checked={show.posters} /> plakáty Řetěz</label>
-	<label><input type="checkbox" bind:checked={show.puzzles} /> puzzle</label>
-	<label
-		>formát puzzle
-		<select bind:value={size}>
-			<option value="a4">A4 (16 dílků)</option>
-			<option value="a3">A3 (25 dílků)</option>
-		</select></label
-	>
+	{#if hasPuzzle}
+		<label><input type="checkbox" bind:checked={show.puzzles} /> puzzle</label>
+		<label
+			>formát puzzle
+			<select bind:value={size}>
+				<option value="a4">A4 (16 dílků)</option>
+				<option value="a3">A3 (25 dílků)</option>
+			</select></label
+		>
+	{/if}
 	<label><input type="checkbox" bind:checked={show.rules} /> pravidla</label>
 	<label>kopií pravidel <input type="number" min="1" max="60" bind:value={rulesCopies} style="width: 70px" /></label>
 	<span class="muted">V dialogu tisku vypněte záhlaví a zápatí, měřítko 100 %.</span>
@@ -54,7 +59,7 @@
 			{#if qr[kind]}<img src={qr[kind]} alt={title} />{/if}
 			<ol>
 				<li>Naskenujte v aplikaci: <b>Akce → Skener</b>.</li>
-				<li>Každý smí skenovat <b>jen jednou</b>.</li>
+				<li>Každý smí skenovat <b>jen jednou za kolo</b>.</li>
 				<li>Věrní musí skenovat <b>těsně po sobě</b>. Jediný zrádce v řadě ji přeruší.</li>
 				<li>Povede-li se řada, Ústředí pravdivě odtajní jednoho agenta. Nepovede-li se, odtajní lež.</li>
 			</ol>
@@ -63,7 +68,7 @@
 	{/each}
 {/if}
 
-{#if show.puzzles}
+{#if show.puzzles && hasPuzzle}
 	{#each [['puzzleA', 'A', 'Pravdivé odtajnění jednoho agenta'], ['puzzleB', 'B', 'Nedotknutelnost jednoho agenta na jednu noc']] as [kind, letter, reward] (kind)}
 		{@const code = codes[kind] ?? ''}
 		{@const ink = letter === 'B' ? '#14306b' : '#7a1010'}
@@ -114,14 +119,14 @@
 				<p><b>Kolo</b> (asi 35 minut, celkem 5 kol):</p>
 				<ol>
 					<li><b>Úkol</b> ve skutečném světě. Věrní ho chtějí splnit, zrádci nenápadně pokazit.</li>
-					<li><b>Odměna.</b> Za splněný úkol Ústředí odtajní, kdo je jeden agent, nebo někoho na noc ochrání. Po sabotáži odtajní <b>lež</b>.</li>
+					<li><b>Odměna.</b> Za splněný úkol Ústředí odtajní, kdo je jeden agent. Po sabotáži odtajní <b>lež</b>.</li>
 					<li><b>Orákulum</b> (jen v některých kolech) pravdivě řekne, zda je vybraný agent zrádce.</li>
 					<li><b>Soud.</b> Poradíte se nahlas a v aplikaci hlasujete, koho popravit. Popravený odhalí, kým byl.</li>
 					<li><b>Noc.</b> Zrádci tajně vyberou oběť. Ráno Ústředí zveřejní stopu: agentní jméno jednoho zrádce.</li>
 				</ol>
 				<p>
-					<b>Úkoly:</b> ① Řetěz: QR plakát musí těsně po sobě naskenovat dost věrných, každý jen jednou. ② Dvě puzzle: složte je a opište kód do aplikace. ③ Řetěz s ukrytým
-					plakátem. ④ Přípitky: připijte si se třemi lidmi a potvrďte to v aplikaci.
+					<b>Úkol je každé kolo stejný: Řetěz.</b> QR plakát musí těsně po sobě naskenovat třetina věrných, každý smí v kole skenovat jen jednou. Jediný zrádce
+					v řadě ji přeruší. Jestli se řada povedla, vědí jen zrádci.
 				</p>
 				<p>
 					<b>Schopnosti</b> (má jen někdo): <b>vrah</b> lepí jedové nálepky, kdo ji na sobě najde, naskenuje ji a 20 minut nehlasuje ani nepíše.

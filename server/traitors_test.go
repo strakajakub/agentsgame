@@ -508,8 +508,8 @@ func TestChainRejectsDuplicateDeadParalyzedAndWrongPhase(t *testing.T) {
 	if code, _ := g.scanCode(f[2], "chain1"); code != http.StatusLocked {
 		t.Fatalf("paralyzed = %d", code)
 	}
-	if code, _ := g.scanCode(f[3], "chain2"); code != http.StatusConflict {
-		t.Fatalf("wrong round = %d", code)
+	if code, _ := g.scanCode(f[3], "puzzleA"); code != http.StatusConflict {
+		t.Fatalf("puzzle code in a chain round = %d", code)
 	}
 	g.next()
 	if code, _ := g.scanCode(f[3], "chain1"); code != http.StatusConflict {
@@ -547,6 +547,7 @@ func TestChainResponseLeaksNothing(t *testing.T) {
 }
 
 func TestPuzzleRewards(t *testing.T) {
+	mixedTasks(t)
 	g := newTraitorGame(t, 12, 3)
 	g.toPhase(PhaseNight)
 	g.next() // round 2 task
@@ -596,6 +597,7 @@ func TestOracleTruthful(t *testing.T) {
 }
 
 func TestToastsQuorumGivesSecondOracle(t *testing.T) {
+	mixedTasks(t)
 	g := newTraitorGame(t, 30, 1)
 	for {
 		if r, ph := g.phase(); r == 4 && ph == PhaseTask {
@@ -1175,5 +1177,51 @@ func TestIdentityCodeIsSingleUseAndRevocable(t *testing.T) {
 	g.app.db.QueryRow("SELECT COUNT(*) FROM tr_shows WHERE shower_id = ?", g.players[f[0]].ID).Scan(&n)
 	if n != 1 {
 		t.Fatalf("views recorded = %d", n)
+	}
+}
+
+// mixedTasks switches to the varied task plan (chain, puzzles, chain, toasts) for one test.
+func mixedTasks(t *testing.T) {
+	old := trTasks
+	trTasks = map[int]string{1: "chain", 2: "puzzle", 3: "chain", 4: "toasts"}
+	t.Cleanup(func() { trTasks = old })
+}
+
+func TestChainIsTheTaskOfEveryRound(t *testing.T) {
+	g := newTraitorGame(t, 30, 1)
+	seen := map[int]bool{}
+	for range 60 {
+		r, ph := g.phase()
+		if ph == PhaseEnded {
+			break
+		}
+		if ph == PhaseTask {
+			task := g.mustOK("GET", "/api/t/state", 0, nil)["task"].(map[string]any)
+			if task["kind"] != "chain" {
+				t.Fatalf("round %d task = %v", r, task["kind"])
+			}
+			// Either poster works in any round, once per player and round.
+			poster := "chain1"
+			if r%2 == 0 {
+				poster = "chain2"
+			}
+			who := g.living()[0]
+			if code, out := g.scanCode(who, poster); code != 200 || out["kind"] != "chain" {
+				t.Fatalf("round %d scan of %s: %d %v", r, poster, code, out)
+			}
+			if code, _ := g.scanCode(who, "chain1"); code != http.StatusConflict {
+				t.Fatalf("round %d second scan: %d", r, code)
+			}
+			seen[r] = true
+		}
+		if ph == PhaseReward && g.pollID(g.living()[0], PollReveal) == 0 {
+			t.Fatalf("round %d: no reveal vote after the chain", r)
+		}
+		g.next()
+	}
+	for r := 1; r <= trRounds; r++ {
+		if !seen[r] {
+			t.Fatalf("round %d had no chain task", r)
+		}
 	}
 }

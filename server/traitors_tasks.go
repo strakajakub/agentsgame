@@ -33,7 +33,8 @@ func (a *App) scanTraitorCode(w http.ResponseWriter, p *Player, code string) {
 	}
 	switch kind {
 	case "chain1", "chain2":
-		if (kind == "chain1" && st.Round != 1) || (kind == "chain2" && st.Round != 3) {
+		// Either poster counts in any Chain round: the organizer may use one or move between two.
+		if taskKind(st.Round) != "chain" {
 			writeErr(w, http.StatusConflict, "task_inactive")
 			return
 		}
@@ -47,12 +48,12 @@ func (a *App) scanTraitorCode(w http.ResponseWriter, p *Player, code string) {
 		a.hub.publish(p.EventID, "tr", nil)
 		writeJSON(w, http.StatusOK, map[string]any{"kind": "chain", "accepted": true})
 	case "puzzleA", "puzzleB":
-		if st.Round != 2 {
+		if taskKind(st.Round) != "puzzle" {
 			writeErr(w, http.StatusConflict, "task_inactive")
 			return
 		}
-		if a.trResult(p.EventID, 2, kind) != "ok" {
-			a.setTrResult(p.EventID, 2, kind, "ok")
+		if a.trResult(p.EventID, st.Round, kind) != "ok" {
+			a.setTrResult(p.EventID, st.Round, kind, "ok")
 			if ev, err := loadEvent(a.db, p.EventID); err == nil {
 				a.say(ev, "puzzle", kind[len(kind)-1:])
 			}
@@ -127,7 +128,7 @@ func (a *App) handleTrToast(w http.ResponseWriter, r *http.Request, p *Player) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	st := a.trState(p.EventID)
-	if st.Phase != PhaseTask || st.Round != 4 {
+	if st.Phase != PhaseTask || taskKind(st.Round) != "toasts" {
 		writeErr(w, http.StatusConflict, "task_inactive")
 		return
 	}
@@ -146,8 +147,8 @@ func (a *App) handleTrToast(w http.ResponseWriter, r *http.Request, p *Player) {
 // taskView is the task of the current round as one player may see it.
 func (a *App) taskView(st *trStateRow, p *Player) map[string]any {
 	v := map[string]any{"kind": "none", "active": st.Phase == PhaseTask}
-	switch st.Round {
-	case 1, 3:
+	switch taskKind(st.Round) {
+	case "chain":
 		v["kind"] = "chain"
 		var n int
 		_ = a.db.QueryRow("SELECT COUNT(*) FROM tr_chain_scans WHERE event_id = ? AND round = ? AND player_id = ?", st.EventID, st.Round, p.ID).Scan(&n)
@@ -155,11 +156,11 @@ func (a *App) taskView(st *trStateRow, p *Player) map[string]any {
 		if p.Side == SideTraitor {
 			v["chain"] = a.chainStatus(st)
 		}
-	case 2:
+	case "puzzle":
 		v["kind"] = "puzzle"
-		v["a"] = a.trResult(st.EventID, 2, "puzzleA") == "ok"
-		v["b"] = a.trResult(st.EventID, 2, "puzzleB") == "ok"
-	case 4:
+		v["a"] = a.trResult(st.EventID, st.Round, "puzzleA") == "ok"
+		v["b"] = a.trResult(st.EventID, st.Round, "puzzleB") == "ok"
+	case "toasts":
 		v["kind"] = "toasts"
 		confirmed, percent := a.toastStatus(st.EventID)
 		mine := confirmed[p.ID]
@@ -191,8 +192,8 @@ func (a *App) taskView(st *trStateRow, p *Player) map[string]any {
 
 func (a *App) adminTask(st *trStateRow) map[string]any {
 	v := map[string]any{"kind": "none"}
-	switch st.Round {
-	case 1, 3:
+	switch taskKind(st.Round) {
+	case "chain":
 		v["kind"] = "chain"
 		v["chain"] = a.chainStatus(st)
 		scans := []map[string]any{}
@@ -208,11 +209,11 @@ func (a *App) adminTask(st *trStateRow) map[string]any {
 			rows.Close()
 		}
 		v["scans"] = scans
-	case 2:
+	case "puzzle":
 		v["kind"] = "puzzle"
-		v["a"] = a.trResult(st.EventID, 2, "puzzleA") == "ok"
-		v["b"] = a.trResult(st.EventID, 2, "puzzleB") == "ok"
-	case 4:
+		v["a"] = a.trResult(st.EventID, st.Round, "puzzleA") == "ok"
+		v["b"] = a.trResult(st.EventID, st.Round, "puzzleB") == "ok"
+	case "toasts":
 		v["kind"] = "toasts"
 		_, v["percent"] = a.toastStatus(st.EventID)
 		v["quorum"] = trToastsQuorum
@@ -222,17 +223,17 @@ func (a *App) adminTask(st *trStateRow) map[string]any {
 
 // finishTask settles the task when the organizer leaves the task phase.
 func (a *App) finishTask(ev *Event, st *trStateRow) {
-	switch st.Round {
-	case 1, 3:
+	switch taskKind(st.Round) {
+	case "chain":
 		if a.trResult(ev.ID, st.Round, "chain") != "ok" {
 			a.setTrResult(ev.ID, st.Round, "chain", "fail")
 		}
-	case 4:
+	case "toasts":
 		if _, percent := a.toastStatus(ev.ID); percent >= trToastsQuorum {
-			a.setTrResult(ev.ID, 4, "toasts", "ok")
+			a.setTrResult(ev.ID, st.Round, "toasts", "ok")
 			a.say(ev, "toasts_ok")
 		} else {
-			a.setTrResult(ev.ID, 4, "toasts", "fail")
+			a.setTrResult(ev.ID, st.Round, "toasts", "fail")
 			a.say(ev, "toasts_fail", percent)
 		}
 	}
