@@ -281,6 +281,20 @@ CREATE TABLE IF NOT EXISTS tr_toasts (
 	b_id     INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
 	PRIMARY KEY (event_id, a_id, b_id)
 );
+-- Showing identity: codes on display and who has seen whom.
+CREATE TABLE IF NOT EXISTS tr_show_codes (
+	code       TEXT PRIMARY KEY,
+	event_id   INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	player_id  INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tr_shows (
+	event_id  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	shower_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	viewer_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	at        INTEGER NOT NULL,
+	PRIMARY KEY (shower_id, viewer_id)
+);
 CREATE TABLE IF NOT EXISTS tr_immunity (
 	event_id  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
 	round     INTEGER NOT NULL,
@@ -335,6 +349,8 @@ func openDB(path string) (*sql.DB, error) {
 		"ALTER TABLE players ADD COLUMN death_kind TEXT", // executed | murdered
 		"ALTER TABLE players ADD COLUMN medic_shield_used INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE players ADD COLUMN side_pref TEXT NOT NULL DEFAULT ''",
+		"ALTER TABLE players ADD COLUMN verified_at INTEGER",
+		"ALTER TABLE tr_state ADD COLUMN show_percent INTEGER NOT NULL DEFAULT 0",
 	} {
 		_, _ = db.Exec(m)
 	}

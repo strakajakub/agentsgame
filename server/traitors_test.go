@@ -1007,3 +1007,149 @@ func TestSidePreferenceIsAdminOnly(t *testing.T) {
 		t.Fatalf("/api/me leaks the wish: %s", b)
 	}
 }
+
+// ---- Showing identity ------------------------------------------------------------------------
+
+// show lets player from display his identity code and player to scan it.
+func (g *testGame) show(from, to int) (int, map[string]any) {
+	g.t.Helper()
+	out := g.mustOK("POST", "/api/t/show", from, map[string]any{})
+	return g.do("POST", "/api/scan", to, map[string]any{"code": out["code"]})
+}
+
+func TestShowIdentityRevealsAgentName(t *testing.T) {
+	g := newTraitorGame(t, 10, 2)
+	f := g.bySide(SideFaithful)
+	code, out := g.show(f[0], f[1])
+	if code != 200 || out["kind"] != "identity" || out["realName"] != g.players[f[0]].RealName || out["agentName"] != g.players[f[0]].AgentName {
+		t.Fatalf("show: %d %v", code, out)
+	}
+	if _, has := out["side"]; has {
+		t.Fatal("showing identity must not reveal the side")
+	}
+	// The viewer keeps a list of the identities he has seen; nobody else gets it.
+	st := g.mustOK("GET", "/api/t/state", f[1], nil)
+	seen := st["identity"].(map[string]any)["seen"].([]any)
+	if len(seen) != 1 || seen[0].(map[string]any)["agentName"] != g.players[f[0]].AgentName {
+		t.Fatalf("seen = %v", seen)
+	}
+	other := g.mustOK("GET", "/api/t/state", f[2], nil)
+	if n := len(other["identity"].(map[string]any)["seen"].([]any)); n != 0 {
+		t.Fatalf("a stranger sees %d identities", n)
+	}
+	// Own code, a used-up code and a dead viewer do not work.
+	mine := g.mustOK("POST", "/api/t/show", f[0], map[string]any{})
+	if code, _ := g.do("POST", "/api/scan", f[0], map[string]any{"code": mine["code"]}); code != 400 {
+		t.Fatalf("own code: %d", code)
+	}
+	g.app.db.Exec("UPDATE tr_show_codes SET expires_at = 1")
+	if _, out := g.do("POST", "/api/scan", f[2], map[string]any{"code": mine["code"]}); out["kind"] != "unknown" {
+		t.Fatalf("expired code: %v", out)
+	}
+	g.app.db.Exec("UPDATE players SET dead_at = 1, death_kind = 'executed' WHERE id = ?", g.players[f[3]].ID)
+	if code, _ := g.show(f[0], f[3]); code != 423 {
+		t.Fatalf("dead viewer: %d", code)
+	}
+	if code, _ := g.do("POST", "/api/t/show", f[3], map[string]any{}); code != 423 {
+		t.Fatalf("dead player shows identity: %d", code)
+	}
+}
+
+func verifiedNames(g *testGame, who int) []string {
+	var out []string
+	st := g.mustOK("GET", "/api/t/state", who, nil)
+	for _, x := range st["alive"].([]any) {
+		if p := x.(map[string]any); p["verified"] == true {
+			out = append(out, p["realName"].(string))
+		}
+	}
+	return out
+}
+
+func TestFaithfulSeenByEnoughPlayersIsVerified(t *testing.T) {
+	g := newTraitorGame(t, 10, 2) // 9 others, 50 % → 5 viewers needed
+	f, tr := g.bySide(SideFaithful), g.bySide(SideTraitor)
+	for _, v := range f[1:5] {
+		g.show(f[0], v)
+	}
+	if v := verifiedNames(g, f[5]); len(v) != 0 {
+		t.Fatalf("verified too early: %v", v)
+	}
+	g.show(f[0], f[1]) // the same viewer again does not count twice
+	if v := verifiedNames(g, f[5]); len(v) != 0 {
+		t.Fatalf("a repeated viewer counted: %v", v)
+	}
+	g.show(f[0], tr[0])
+	if v := verifiedNames(g, f[5]); len(v) != 1 || v[0] != g.players[f[0]].RealName {
+		t.Fatalf("verified = %v", v)
+	}
+	if post := g.lastPost("✅"); !strings.Contains(post, g.players[f[0]].RealName) || strings.Contains(post, g.players[f[0]].AgentName) {
+		t.Fatalf("announcement = %q", post)
+	}
+	// A traitor can show himself to everybody and never gets the badge.
+	for i := range g.players {
+		if i != tr[1] {
+			g.show(tr[1], i)
+		}
+	}
+	if v := verifiedNames(g, f[5]); len(v) != 1 {
+		t.Fatalf("a traitor got verified: %v", v)
+	}
+}
+
+func TestShowingIdentityToTraitorAllowsBonusMurder(t *testing.T) {
+	g := newTraitorGame(t, 12, 2)
+	f, tr := g.bySide(SideFaithful), g.bySide(SideTraitor)
+	g.show(f[0], tr[0]) // f0 exposed himself to a traitor
+	g.show(f[1], f[2])  // f1 only to a faithful
+	g.toPhase(PhaseNight)
+	if id := g.pollID(f[3], PollBonus); id != 0 {
+		t.Fatal("the faithful see the bonus poll")
+	}
+	if id := g.pollID(tr[0], PollBonus); id == 0 {
+		t.Fatal("the traitors do not see the bonus poll")
+	}
+	if code := g.vote(tr[0], PollBonus, f[1]); code == 200 {
+		t.Fatal("bonus murder of a player who never showed himself to a traitor")
+	}
+	g.allVote(PollMurder, tr, f[4])
+	g.allVote(PollBonus, tr, f[0])
+	g.next()
+	if !g.dead(f[4]) || !g.dead(f[0]) {
+		t.Fatalf("dead: victim %v, bonus victim %v", g.dead(f[4]), g.dead(f[0]))
+	}
+	if g.dead(f[1]) {
+		t.Fatal("wrong bonus victim")
+	}
+	// Next night nobody is exposed: there is nothing to vote on, but a poll row still exists
+	// so that poll ids tell the faithful nothing.
+	g.toPhase(PhaseNight)
+	if id := g.pollID(g.bySide(SideTraitor)[0], PollBonus); id != 0 {
+		t.Fatal("bonus poll open with nobody exposed")
+	}
+	var n int
+	g.app.db.QueryRow("SELECT COUNT(*) FROM tr_polls WHERE event_id = ? AND kind = ?", g.eventID, PollBonus).Scan(&n)
+	if n != 2 {
+		t.Fatalf("bonus poll rows = %d", n)
+	}
+}
+
+func TestBonusMurderNeedsVotesAndRespectsImmunity(t *testing.T) {
+	g := newTraitorGame(t, 12, 2)
+	f, tr := g.bySide(SideFaithful), g.bySide(SideTraitor)
+	g.show(f[0], tr[0])
+	g.toPhase(PhaseNight)
+	g.allVote(PollMurder, tr, f[4])
+	g.next() // nobody voted in the bonus poll
+	if g.dead(f[0]) {
+		t.Fatal("bonus murder without a vote")
+	}
+	g.toPhase(PhaseNight)
+	st := g.app.trState(g.eventID)
+	g.app.db.Exec("INSERT INTO tr_immunity(event_id, round, player_id, source) VALUES(?, ?, ?, 'puzzle')", g.eventID, st.Round, g.players[f[0]].ID)
+	g.allVote(PollBonus, g.bySide(SideTraitor), f[0])
+	g.next()
+	if g.dead(f[0]) {
+		t.Fatal("bonus murder of a protected player")
+	}
+}

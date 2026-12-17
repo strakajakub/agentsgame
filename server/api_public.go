@@ -101,7 +101,11 @@ func (a *App) handleScreen(w http.ResponseWriter, r *http.Request) {
 		delete(st, "agents")
 		names := []string{}
 		for _, pl := range a.living(id, "") {
-			names = append(names, pl.RealName)
+			if a.verified(pl.ID) {
+				names = append(names, pl.RealName+" ✅")
+			} else {
+				names = append(names, pl.RealName)
+			}
 		}
 		sort.Strings(names)
 		st["alive"] = names

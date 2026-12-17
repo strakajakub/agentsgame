@@ -8,6 +8,7 @@
 	import { clockState } from '$lib/session.svelte';
 	import { tr, loadTr } from '$lib/traitors.svelte';
 	import QrScanner from '$lib/QrScanner.svelte';
+	import QRCode from 'qrcode';
 
 	let ab = $state<any>(null);
 	let scanning = $state(false);
@@ -47,6 +48,21 @@
 		}
 	}
 
+	// Showing identity: a short-lived QR another player scans with his scanner.
+	let showQr = $state('');
+	let showUntil = $state(0);
+	const idn = $derived(tr.state?.identity);
+	function showIdentity() {
+		run(async () => {
+			const r = await api<{ code: string; expiresAt: number }>('/t/show', {});
+			showQr = await QRCode.toDataURL(`${location.origin}/q/${r.code}`, { margin: 2, width: 520 });
+			showUntil = r.expiresAt;
+		});
+	}
+	$effect(() => {
+		if (showQr && showUntil <= clockState.now) showQr = '';
+	});
+
 	function handleCode(raw: string) {
 		scanning = false;
 		run(async () => {
@@ -56,7 +72,8 @@
 			else if (r.kind === 'sticker') {
 				if (r.state === 'armed') stickerCode = r.code;
 				else info = t('tr.act.' + (['claimed', 'own', 'used'].includes(r.state) ? r.state : 'inactive'));
-			} else info = t('tr.act.unknown');
+			} else if (r.kind === 'identity') info = t('tr.show.saw', { name: r.realName, agent: r.agentName });
+			else info = t('tr.act.unknown');
 			load();
 			loadTr();
 		});
@@ -131,6 +148,30 @@
 			{/if}
 		</div>
 
+		<div class="card">
+			<h2>{t('tr.show.title')}</h2>
+			<p class="help">ℹ️ {t('tr.show.help', { percent: idn?.percent ?? 50 })}</p>
+			<p class="help">⚠️ {t('tr.show.risk')}</p>
+			{#if showQr}
+				<img class="showqr" src={showQr} alt="QR" />
+				<p class="muted">{t('tr.show.valid', { time: countdown(showUntil - clockState.now) })}</p>
+				<button class="ghost" onclick={() => (showQr = '')}>{t('tr.show.hide')}</button>
+			{:else}
+				<button onclick={showIdentity}>{t('tr.show.button')}</button>
+			{/if}
+			{#if idn}
+				<p class={idn.verified ? 'success' : 'muted'}>
+					{idn.verified ? '✅ ' + t('tr.show.verified') : t('tr.show.progress', { n: idn.seenBy, needed: idn.needed })}
+				</p>
+				{#if idn.seen.length}
+					<h2>{t('tr.show.seen')}</h2>
+					<ul class="list">
+						{#each idn.seen as x (x.agentName)}<li class:gone={!x.alive}><b>{x.realName}</b> = {x.agentName}</li>{/each}
+					</ul>
+				{/if}
+			{/if}
+		</div>
+
 		{#if roles.includes('assassin') && ab?.assassin}
 			<div class="card">
 				<p>{t('tr.role.assassin')}</p>
@@ -188,3 +229,17 @@
 		</div>
 	{/if}
 </main>
+
+<style>
+	.showqr {
+		display: block;
+		width: 100%;
+		max-width: 320px;
+		margin: 10px auto;
+		border-radius: 8px;
+	}
+	.gone {
+		opacity: 0.5;
+		text-decoration: line-through;
+	}
+</style>

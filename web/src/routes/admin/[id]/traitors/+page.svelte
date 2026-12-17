@@ -15,6 +15,7 @@
 	let announce = $state('');
 	let busy = $state(false);
 	let showTruth = $state(false);
+	let showPercent = $state(50);
 	let stickers = $state<{ status: string }[]>([]);
 	let stickerCount = $state(8);
 
@@ -76,7 +77,7 @@
 		}
 	}
 
-	const start = () => confirm(`Spustit hru a vylosovat ${traitors} zrádce? Nejde to vrátit.`) && act(() => api(`/admin/events/${id}/traitors/start`, { traitors: Number(traitors) }));
+	const start = () => confirm(`Spustit hru a vylosovat ${traitors} zrádce? Nejde to vrátit.`) && act(() => api(`/admin/events/${id}/traitors/start`, { traitors: Number(traitors), showPercent: Number(showPercent) }));
 	const next = () => confirm(`Ukončit fázi „${phaseName[d.state.phase]}“ a pokračovat?`) && act(() => api(`/admin/events/${id}/traitors/next`, {}));
 	const addPlayers = () =>
 		act(async () => {
@@ -190,6 +191,11 @@
 					<input id="tr" type="number" min="1" style="width: 90px" bind:value={traitors} />
 					<button disabled={busy || d.players.length < 4} onclick={start}>Spustit hru (los zrádců a schopností)</button>
 				</div>
+				<div class="row">
+					<label for="sp">Prověření věrného: kolik % ostatních živých hráčů musí vidět jeho identitu</label>
+					<input id="sp" type="number" min="10" max="100" step="5" style="width: 90px" bind:value={showPercent} />
+				</div>
+				<p class="help">Nižší číslo pomáhá věrným (rychleji se prověří), vyšší zrádcům (věrný se musí ukázat víc lidem a spíš narazí na zrádce). Výchozích 50 % je vyvážený střed.</p>
 				<p class="muted">Doporučeno {d.defaultTraitors}. Spusťte až ve chvíli, kdy jsou všichni přihlášení a znají pravidla: startem začíná 1. kolo.</p>
 			</div>
 		{:else}
@@ -280,11 +286,12 @@
 				</div>
 				<p class="help">
 					Skutečná pravda o hře. Strany a agentní jména jsou skryté, dokud nezaškrtnete políčko vpravo: nezapínejte ho, když vám někdo kouká přes rameno.
+					Sloupec „Viděn“: kolika živým hráčům ukázal identitu / kolik je potřeba k prověření ({d.showPercent} %). ✅ = oficiálně prověřený věrný.
 					„Vyřadit“ a „oživit“ jsou jen pro opravu omylu, běžně hráče vyřazuje hlasování.
 				</p>
 				<table>
 					<thead>
-						<tr><th>Hráč</th><th>Agent</th><th>Strana</th><th>Schopnost</th><th>Stav</th><th></th></tr>
+						<tr><th>Hráč</th><th>Agent</th><th>Strana</th><th>Schopnost</th><th>Viděn</th><th>Stav</th><th></th></tr>
 					</thead>
 					<tbody>
 						{#each d.players as p (p.id)}
@@ -293,11 +300,13 @@
 								<td>{showTruth || !p.alive ? p.agentName : '•••'}</td>
 								<td class:tr={showTruth && p.side === 'traitor'}>{showTruth ? (p.side === 'traitor' ? 'ZRÁDCE' : 'věrný') : '•••'}</td>
 								<td>{showTruth && p.ability ? roleName(p.ability) : showTruth ? '—' : '•••'}</td>
+								<td>{p.seenBy}/{d.showNeeded}{p.verified ? ' ✅' : ''}</td>
 								<td>
 									{#if !p.alive}⬛ {p.deathKind === 'murdered' ? 'zavražděn' : 'popraven'}
 									{:else if p.paralyzedUntil > now}paralýza {countdown(p.paralyzedUntil - now)}
 									{:else}ve hře{/if}
 									{#if showTruth && p.immune}· 🛡{/if}
+									{#if showTruth && d.exposed?.includes(p.id) && p.alive}· ☠ ukázal se zrádci{/if}
 								</td>
 								<td>
 									{#if p.alive && p.paralyzedUntil > now}<button class="ghost sm" onclick={() => cure(p)}>vyléčit</button>{/if}

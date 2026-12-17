@@ -5,6 +5,7 @@ import { syncClock } from './session.svelte';
 export interface TrPerson {
 	id: number;
 	realName: string;
+	verified?: boolean;
 }
 export interface TrDead extends TrPerson {
 	agentName: string;
@@ -30,6 +31,7 @@ export interface TrState {
 	traitors?: { realName: string; agentName: string }[];
 	task?: any;
 	shieldUsed?: boolean;
+	identity?: { seen: { realName: string; agentName: string; alive: boolean }[]; seenBy: number; needed: number; percent: number; verified: boolean };
 	polls?: { kind: string; votes: number; voters: number; runoff: boolean }[];
 	now: number;
 }

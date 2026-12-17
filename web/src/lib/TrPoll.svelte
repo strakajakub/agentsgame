@@ -6,6 +6,7 @@
 	let { poll }: { poll: TrPollInfo } = $props();
 	let error = $state('');
 	let busy = $state(false);
+	const secret = $derived(['murder', 'fake', 'bonus'].includes(poll.kind));
 
 	async function vote(key: string) {
 		error = '';
@@ -21,9 +22,9 @@
 	}
 </script>
 
-<div class="card poll" class:secret={poll.kind === 'murder' || poll.kind === 'fake'}>
+<div class="card poll" class:secret={secret}>
 	<h2>{t(pollTitle(poll))}</h2>
-	<p class="help">ℹ️ {t('tr.help.poll.' + poll.kind)}{poll.kind === 'murder' || poll.kind === 'fake' ? '' : ' ' + t('tr.help.poll.common')}</p>
+	<p class="help">ℹ️ {t('tr.help.poll.' + poll.kind)}{secret ? '' : ' ' + t('tr.help.poll.common')}</p>
 	<div class="options">
 		{#each poll.candidates as c (c.key)}
 			<button class="opt" class:mine={poll.myVote === c.key} disabled={busy || !poll.canVote} onclick={() => vote(c.key)}>

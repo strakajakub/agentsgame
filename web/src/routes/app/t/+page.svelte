@@ -23,7 +23,7 @@
 	const left = $derived(st ? st.phaseStartedAt + st.phaseSeconds - clockState.now : 0);
 	const task = $derived(st?.task);
 	// Polls of the traitors live on their secret board, not here where a neighbour could glance at them.
-	const polls = $derived(tr.polls.filter((p) => p.kind !== 'murder' && p.kind !== 'fake'));
+	const polls = $derived(tr.polls.filter((p) => !['murder', 'fake', 'bonus'].includes(p.kind)));
 	const instruction = $derived(
 		!st ? '' : st.phase === 'task' ? t('tr.do.task.' + (task?.kind ?? 'none')) : t('tr.do.' + st.phase)
 	);
@@ -170,7 +170,8 @@
 		<div class="card">
 			<h2>{t('tr.alive', { n: st.alive.length })}</h2>
 			<p class="help">ℹ️ {t('tr.help.lists')}</p>
-			<p>{st.alive.map((p) => p.realName).join(' · ')}</p>
+			<p>{st.alive.map((p) => p.realName + (p.verified ? ' ✅' : '')).join(' · ')}</p>
+			{#if st.alive.some((p) => p.verified)}<p class="help">✅ {t('tr.help.verified')}</p>{/if}
 			<h2>{t('tr.agents')}</h2>
 			<p class="muted">{st.agents.filter((a) => a.alive).map((a) => a.agentName).join(' · ')}</p>
 			{#if st.dead.length}

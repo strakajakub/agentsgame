@@ -18,6 +18,9 @@ func (a *App) codeKind(eventID int64, code string) string {
 func (a *App) scanTraitorCode(w http.ResponseWriter, p *Player, code string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if a.scanShowCode(w, p, code) {
+		return
+	}
 	st := a.trState(p.EventID)
 	kind := a.codeKind(p.EventID, code)
 	if kind == "" {

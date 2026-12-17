@@ -38,7 +38,7 @@
 	const me = $derived(session.me as any);
 	const isTraitor = $derived(me?.side === 'traitor');
 	const canWrite = $derived(session.event?.phase === 'game' && me?.alive !== false && (me?.paralyzedUntil ?? 0) <= clockState.now);
-	const secretPolls = $derived(tr.polls.filter((p) => p.kind === 'murder' || p.kind === 'fake'));
+	const secretPolls = $derived(tr.polls.filter((p) => ['murder', 'fake', 'bonus'].includes(p.kind)));
 	const chain = $derived(tr.state?.task?.chain);
 	const agents = $derived((tr.state?.agents ?? []).filter((a) => a.alive && a.agentName !== me?.agentName));
 

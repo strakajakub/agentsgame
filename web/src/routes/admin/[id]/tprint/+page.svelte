@@ -128,6 +128,10 @@
 					<b>Medik</b> paralýzu léčí dotykem. <b>Svůdce</b> po společném přípitku zjistí vaše agentní jméno, když to oba zapíšete.
 				</p>
 				<p>
+					<b>Ukázat identitu</b> (Akce): necháte druhého naskenovat svůj QR a on uvidí vaše skutečné i agentní jméno. Věrného, kterého takto vidělo
+					dost hráčů, Ústředí veřejně prověří ✅. Pozor: kdo se ukáže zrádci, toho mohou zrádci v noci zavraždit navíc.
+				</p>
+				<p>
 					<b>Zakázáno:</b> ukazovat komukoli displej, půjčovat telefon, fotit cizí obrazovky. Lhát, blafovat a přísahat na cokoli je naopak
 					povoleno.
 				</p>

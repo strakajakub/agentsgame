@@ -38,6 +38,13 @@ Hlasování o odtajnění vypadá po Řetězu vždy stejně. Jestli se Řetěz p
 - **Medik** – dotykem a zápisem v aplikaci vyléčí paralýzu. Jednou za hru ochrání jednoho hráče před nejbližší noční vraždou.
 - **Svůdce** – připije si s někým nebo se dotkne jeho ramene. Když to do 10 minut zapíšou oba, svůdce zjistí agentní jméno oběti a oběť zjistí, že je svůdce.
 
+**Ukázání identity.** Kdokoli živý může v aplikaci (Akce → Ukázat identitu) zobrazit QR platný 2 minuty. Kdo ho naskenuje, uvidí jeho skutečné i agentní jméno (stranu ne) a má ho uložené v seznamu.
+
+- Věrného, kterého takto vidělo aspoň **50 % ostatních živých hráčů** (nastavíte před startem), Ústředí veřejně označí za prověřeného věrného ✅ v seznamu hráčů. Agentní jméno se přitom nezveřejňuje.
+- Zrádce se prověřit nemůže, ani když se ukáže všem. Kdo se ukazuje a prověření nepřichází, je podezřelý; kdo se ukázat odmítá, taky.
+- Riziko: věrného, který se ukázal některému zrádci, mohou zrádci v noci zavraždit **navíc** k běžné oběti (nejvýš jeden takový za noc, hlasují o něm zvlášť). Ústředí u takové oběti oznámí, že se ukázala zrádci, takže věrní vědí, že mezi těmi, komu se ukázala, je zrádce.
+- Ochrana z puzzle B i medikova ochrana platí i proti této vraždě.
+
 **Vyřazení** (popravení i zavraždění) dostanou černou nálepku, v aplikaci už jen čtou a o hře mlčí.
 
 **Zakázáno:** ukazovat displej, půjčovat telefon, fotit cizí obrazovky. Lhát je povoleno.
@@ -168,4 +175,4 @@ Po nasazení zkontrolujte: `/admin` jde přihlásit, zkušební hráč se přihl
 
 ## Ladění
 
-Všechna čísla jsou konstanty na začátku `server/traitors.go`: počet kol, kola s orákulem, délka paralýzy, počet nálepek, počet schopností na hráče, kvórum přípitků, orientační délky fází a výchozí počty zrádců.
+Procento pro prověření věrného se zadává před startem. Ostatní čísla jsou konstanty na začátku `server/traitors.go`: počet kol, kola s orákulem, délka paralýzy, počet nálepek, počet schopností na hráče, kvórum přípitků, orientační délky fází a výchozí počty zrádců.

@@ -20,17 +20,20 @@ const (
 	PollTrial      = "trial"
 	PollMurder     = "murder" // traitors only
 	PollFake       = "fake"   // traitors only: who gets framed after a sabotaged chain
+	PollBonus      = "bonus"  // traitors only: extra murder of a faithful who showed them his identity
 )
 
 func pollTargetType(kind string) string {
 	switch kind {
-	case PollTrial, PollMurder, PollFake:
+	case PollTrial, PollMurder, PollFake, PollBonus:
 		return "player"
 	}
 	return "agent"
 }
 
-func pollForTraitors(kind string) bool { return kind == PollMurder || kind == PollFake }
+func pollForTraitors(kind string) bool {
+	return kind == PollMurder || kind == PollFake || kind == PollBonus
+}
 
 type trPoll struct {
 	ID         int64
@@ -99,7 +102,7 @@ func (a *App) openPolls(eventID int64) []*trPoll {
 // candidates are the living players a poll may target.
 func (a *App) candidates(p *trPoll) []*Player {
 	side := ""
-	if p.Kind == PollMurder {
+	if p.Kind == PollMurder || p.Kind == PollBonus {
 		side = SideFaithful
 	}
 	var out []*Player

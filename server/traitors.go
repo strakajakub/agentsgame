@@ -56,36 +56,39 @@ func defaultTraitors(players int) int {
 }
 
 var trTexts = map[string]Text{
-	"task1":        {CS: "🔗 Kolo 1 – ŘETĚZ. Najděte plakát s QR kódem. Každý smí skenovat jen jednou. Když ho těsně po sobě naskenuje dost věrných, Ústředí pravdivě odtajní, kdo se skrývá za jedním agentním jménem. Vloudí-li se mezi ně zrádce, dostanete lež.", EN: "🔗 Round 1 – THE CHAIN. Find the QR poster. Everyone may scan only once. If enough faithful scan it right after each other, HQ truthfully reveals who hides behind one agent name. If a traitor slips in, you get a lie."},
-	"task2":        {CS: "🧩 Kolo 2 – PUZZLE. Složte dvě puzzle a kód z každého opište do aplikace (Akce → Skener). Puzzle A: Ústředí pravdivě odtajní jednoho agenta. Puzzle B: jeden agent bude dnes v noci nedotknutelný.", EN: "🧩 Round 2 – PUZZLES. Assemble two puzzles and type the code from each into the app (Actions → Scanner). Puzzle A: HQ truthfully reveals one agent. Puzzle B: one agent cannot be murdered tonight."},
-	"task3":        {CS: "🔗 Kolo 3 – ŘETĚZ II. Plakát je tentokrát ukrytý. Pravidla stejná: každý jen jednou, věrní těsně po sobě.", EN: "🔗 Round 3 – THE CHAIN II. This time the poster is hidden. Same rules: once each, the faithful right after each other."},
-	"task4":        {CS: "🥂 Kolo 4 – OPERACE PŘÍPITKY. Připijte si na Vánoce se třemi živými hráči a oba to potvrďte v aplikaci. Když to zvládne aspoň 80 % živých, orákulum odpoví dvakrát.", EN: "🥂 Round 4 – OPERATION TOASTS. Toast to Christmas with three living players and both confirm it in the app. If at least 80% of the living make it, the oracle answers twice."},
-	"puzzle":       {CS: "🧩 Puzzle %s je složené!", EN: "🧩 Puzzle %s is complete!"},
-	"toasts_ok":    {CS: "🥂 Přípitky splněny. Orákulum dnes odpoví dvakrát.", EN: "🥂 Toasts done. The oracle answers twice today."},
-	"toasts_fail":  {CS: "🥂 Přípitků bylo málo (%d %%). Orákulum odpoví jen jednou.", EN: "🥂 Too few toasts (%d%%). The oracle answers only once."},
-	"reward":       {CS: "🗳 Hlasujte v aplikaci: %s", EN: "🗳 Vote in the app: %s"},
-	"q_reveal":     {CS: "kterému agentovi má Ústředí odtajnit identitu?", EN: "which agent should HQ unmask?"},
-	"q_immunity":   {CS: "který agent má být dnes v noci nedotknutelný?", EN: "which agent should be untouchable tonight?"},
-	"reveal":       {CS: "📜 Ústředí odtajňuje: za agentem %s se skrývá %s.", EN: "📜 HQ declassifies: agent %s is %s."},
-	"immunity":     {CS: "🛡 Agent %s je dnes v noci nedotknutelný.", EN: "🛡 Agent %s is untouchable tonight."},
-	"oracle_open":  {CS: "🔮 Orákulum naslouchá. Hlasujte, o kterém agentovi má říct pravdu.", EN: "🔮 The oracle is listening. Vote for the agent it should tell the truth about."},
-	"oracle":       {CS: "🔮 Orákulum: agent %s je %s.", EN: "🔮 Oracle: agent %s is %s."},
-	"trial_open":   {CS: "⚖️ SOUD (kolo %d). Poraďte se a hlasujte v aplikaci, kdo bude popraven. Hlasuje se pro skutečné jméno.", EN: "⚖️ TRIAL (round %d). Discuss and vote in the app who gets executed. You vote for a real name."},
-	"trial_tie":    {CS: "⚖️ Remíza (%s). Hlasujte znovu, jen mezi nimi. Další remízu rozhodne los.", EN: "⚖️ A tie (%s). Vote again, between them only. Another tie is decided by lot."},
-	"trial_none":   {CS: "⚖️ Nikdo nehlasoval. Dnes se nepopravuje.", EN: "⚖️ Nobody voted. No execution today."},
-	"executed":     {CS: "⚖️ Soud rozhodl (%s). Popraven(a): %s alias agent %s. Byl(a) to %s.", EN: "⚖️ The court has ruled (%s). Executed: %s alias agent %s. They were %s."},
-	"night_open":   {CS: "🌙 NOC. Zrádci vybírají oběť. Ostatní se baví a nic netuší.", EN: "🌙 NIGHT. The traitors choose a victim. Everybody else parties on."},
-	"night_quiet":  {CS: "🌅 Noc byla klidná. Nikdo nezemřel.", EN: "🌅 A quiet night. Nobody died."},
-	"murdered":     {CS: "🗡 V noci byl(a) zavražděn(a) %s alias agent %s. Vyzvedněte si černou nálepku.", EN: "🗡 Murdered tonight: %s alias agent %s. Collect your black sticker."},
-	"leak":         {CS: "🔎 Stopa z místa činu: jeden ze zrádců je agent %s.", EN: "🔎 A clue from the scene: one of the traitors is agent %s."},
-	"end_faithful": {CS: "🏁 KONEC HRY. Vyhráli VĚRNÍ, všichni zrádci jsou popraveni. Zrádci byli: %s.", EN: "🏁 GAME OVER. The FAITHFUL win, every traitor is executed. The traitors were: %s."},
-	"end_traitors": {CS: "🏁 KONEC HRY. Vyhráli ZRÁDCI. Byli to: %s.", EN: "🏁 GAME OVER. The TRAITORS win. They were: %s."},
-	"w_traitor":    {CS: "zrádce", EN: "a traitor"},
-	"w_faithful":   {CS: "věrný", EN: "faithful"},
-	"W_traitor":    {CS: "ZRÁDCE", EN: "a TRAITOR"},
-	"W_faithful":   {CS: "VĚRNÝ", EN: "FAITHFUL"},
-	"board_failed": {CS: "Pokus o vraždu selhal: cíl byl chráněn.", EN: "The murder failed: the target was protected."},
-	"board_chain":  {CS: "Řetěz %s. %s", EN: "Chain %s. %s"},
+	"task1":          {CS: "🔗 Kolo 1 – ŘETĚZ. Najděte plakát s QR kódem. Každý smí skenovat jen jednou. Když ho těsně po sobě naskenuje dost věrných, Ústředí pravdivě odtajní, kdo se skrývá za jedním agentním jménem. Vloudí-li se mezi ně zrádce, dostanete lež.", EN: "🔗 Round 1 – THE CHAIN. Find the QR poster. Everyone may scan only once. If enough faithful scan it right after each other, HQ truthfully reveals who hides behind one agent name. If a traitor slips in, you get a lie."},
+	"task2":          {CS: "🧩 Kolo 2 – PUZZLE. Složte dvě puzzle a kód z každého opište do aplikace (Akce → Skener). Puzzle A: Ústředí pravdivě odtajní jednoho agenta. Puzzle B: jeden agent bude dnes v noci nedotknutelný.", EN: "🧩 Round 2 – PUZZLES. Assemble two puzzles and type the code from each into the app (Actions → Scanner). Puzzle A: HQ truthfully reveals one agent. Puzzle B: one agent cannot be murdered tonight."},
+	"task3":          {CS: "🔗 Kolo 3 – ŘETĚZ II. Plakát je tentokrát ukrytý. Pravidla stejná: každý jen jednou, věrní těsně po sobě.", EN: "🔗 Round 3 – THE CHAIN II. This time the poster is hidden. Same rules: once each, the faithful right after each other."},
+	"task4":          {CS: "🥂 Kolo 4 – OPERACE PŘÍPITKY. Připijte si na Vánoce se třemi živými hráči a oba to potvrďte v aplikaci. Když to zvládne aspoň 80 % živých, orákulum odpoví dvakrát.", EN: "🥂 Round 4 – OPERATION TOASTS. Toast to Christmas with three living players and both confirm it in the app. If at least 80% of the living make it, the oracle answers twice."},
+	"puzzle":         {CS: "🧩 Puzzle %s je složené!", EN: "🧩 Puzzle %s is complete!"},
+	"toasts_ok":      {CS: "🥂 Přípitky splněny. Orákulum dnes odpoví dvakrát.", EN: "🥂 Toasts done. The oracle answers twice today."},
+	"toasts_fail":    {CS: "🥂 Přípitků bylo málo (%d %%). Orákulum odpoví jen jednou.", EN: "🥂 Too few toasts (%d%%). The oracle answers only once."},
+	"reward":         {CS: "🗳 Hlasujte v aplikaci: %s", EN: "🗳 Vote in the app: %s"},
+	"q_reveal":       {CS: "kterému agentovi má Ústředí odtajnit identitu?", EN: "which agent should HQ unmask?"},
+	"q_immunity":     {CS: "který agent má být dnes v noci nedotknutelný?", EN: "which agent should be untouchable tonight?"},
+	"reveal":         {CS: "📜 Ústředí odtajňuje: za agentem %s se skrývá %s.", EN: "📜 HQ declassifies: agent %s is %s."},
+	"immunity":       {CS: "🛡 Agent %s je dnes v noci nedotknutelný.", EN: "🛡 Agent %s is untouchable tonight."},
+	"oracle_open":    {CS: "🔮 Orákulum naslouchá. Hlasujte, o kterém agentovi má říct pravdu.", EN: "🔮 The oracle is listening. Vote for the agent it should tell the truth about."},
+	"oracle":         {CS: "🔮 Orákulum: agent %s je %s.", EN: "🔮 Oracle: agent %s is %s."},
+	"trial_open":     {CS: "⚖️ SOUD (kolo %d). Poraďte se a hlasujte v aplikaci, kdo bude popraven. Hlasuje se pro skutečné jméno.", EN: "⚖️ TRIAL (round %d). Discuss and vote in the app who gets executed. You vote for a real name."},
+	"trial_tie":      {CS: "⚖️ Remíza (%s). Hlasujte znovu, jen mezi nimi. Další remízu rozhodne los.", EN: "⚖️ A tie (%s). Vote again, between them only. Another tie is decided by lot."},
+	"trial_none":     {CS: "⚖️ Nikdo nehlasoval. Dnes se nepopravuje.", EN: "⚖️ Nobody voted. No execution today."},
+	"executed":       {CS: "⚖️ Soud rozhodl (%s). Popraven(a): %s alias agent %s. Byl(a) to %s.", EN: "⚖️ The court has ruled (%s). Executed: %s alias agent %s. They were %s."},
+	"night_open":     {CS: "🌙 NOC. Zrádci vybírají oběť. Ostatní se baví a nic netuší.", EN: "🌙 NIGHT. The traitors choose a victim. Everybody else parties on."},
+	"night_quiet":    {CS: "🌅 Noc byla klidná. Nikdo nezemřel.", EN: "🌅 A quiet night. Nobody died."},
+	"murdered":       {CS: "🗡 V noci byl(a) zavražděn(a) %s alias agent %s. Vyzvedněte si černou nálepku.", EN: "🗡 Murdered tonight: %s alias agent %s. Collect your black sticker."},
+	"leak":           {CS: "🔎 Stopa z místa činu: jeden ze zrádců je agent %s.", EN: "🔎 A clue from the scene: one of the traitors is agent %s."},
+	"end_faithful":   {CS: "🏁 KONEC HRY. Vyhráli VĚRNÍ, všichni zrádci jsou popraveni. Zrádci byli: %s.", EN: "🏁 GAME OVER. The FAITHFUL win, every traitor is executed. The traitors were: %s."},
+	"end_traitors":   {CS: "🏁 KONEC HRY. Vyhráli ZRÁDCI. Byli to: %s.", EN: "🏁 GAME OVER. The TRAITORS win. They were: %s."},
+	"w_traitor":      {CS: "zrádce", EN: "a traitor"},
+	"w_faithful":     {CS: "věrný", EN: "faithful"},
+	"W_traitor":      {CS: "ZRÁDCE", EN: "a TRAITOR"},
+	"W_faithful":     {CS: "VĚRNÝ", EN: "FAITHFUL"},
+	"murdered_bonus": {CS: "🗡 Druhá oběť noci: %s alias agent %s. Ukázal(a) svou identitu zrádci.", EN: "🗡 The second victim of the night: %s alias agent %s. They showed their identity to a traitor."},
+	"verified":       {CS: "✅ PROVĚŘENO: %s je věrný. Svou identitu ukázal(a) dost hráčům.", EN: "✅ VERIFIED: %s is faithful. They showed their identity to enough players."},
+	"board_bonus":    {CS: "Někdo z věrných vám ukázal identitu. Dnes v noci ho můžete zavraždit navíc: hlasujte ve druhém hlasování.", EN: "A faithful player showed you their identity. Tonight you may murder them on top: use the second vote."},
+	"board_failed":   {CS: "Pokus o vraždu selhal: cíl byl chráněn.", EN: "The murder failed: the target was protected."},
+	"board_chain":    {CS: "Řetěz %s. %s", EN: "Chain %s. %s"},
 }
 
 func trText(lang, key string, args ...any) string {
@@ -393,8 +396,17 @@ func (a *App) enter(ev *Event, st *trStateRow, phase string) {
 		a.say(ev, "trial_open", st.Round)
 	case PhaseNight:
 		a.openPoll(ev.ID, st.Round, PollMurder, nil, false)
+		// The bonus poll row is always created, so poll ids do not betray that somebody is exposed.
+		exposed := a.exposed(ev.ID)
+		bonus := a.openPoll(ev.ID, st.Round, PollBonus, exposed, false)
+		if len(exposed) == 0 {
+			a.closePoll(&trPoll{ID: bonus}, 0)
+		} else {
+			a.traitorNote(ev, trText(ev.Lang, "board_bonus"))
+		}
 		a.say(ev, "night_open")
 	}
+	a.checkVerified(ev) // fewer living players may mean somebody has just been seen by enough of them
 	a.trPublish(ev.ID)
 	a.push.notify(playerIDs(a.living(ev.ID, "")), "notify.tr")
 }
@@ -506,6 +518,36 @@ func (a *App) immune(eventID int64, round int, playerID int64) bool {
 }
 
 func (a *App) resolveNight(ev *Event, st *trStateRow) {
+	a.resolveMurder(ev, st)
+	a.resolveBonus(ev, st)
+}
+
+// resolveBonus kills the faithful the traitors picked among those who showed them their identity.
+// Without a vote nobody dies.
+func (a *App) resolveBonus(ev *Event, st *trStateRow) {
+	p := a.openPollOf(ev.ID, PollBonus)
+	if p == nil {
+		return
+	}
+	ranked, _ := a.tally(p)
+	if len(ranked) == 0 {
+		a.closePoll(p, 0)
+		return
+	}
+	a.closePoll(p, ranked[0])
+	victim, err := loadPlayer(a.db, "id = ?", ranked[0])
+	if err != nil || !victim.Alive() {
+		return
+	}
+	if a.immune(ev.ID, st.Round, victim.ID) {
+		a.traitorNote(ev, trText(ev.Lang, "board_failed"))
+		return
+	}
+	a.kill(ev, victim, "murdered")
+	a.say(ev, "murdered_bonus", victim.RealName, victim.AgentName)
+}
+
+func (a *App) resolveMurder(ev *Event, st *trStateRow) {
 	p := a.openPollOf(ev.ID, PollMurder)
 	if p == nil {
 		return
@@ -611,6 +653,7 @@ func (a *App) handleTrState(w http.ResponseWriter, r *http.Request, p *Player) {
 	var shieldUsed bool
 	_ = a.db.QueryRow("SELECT medic_shield_used FROM players WHERE id = ?", p.ID).Scan(&shieldUsed)
 	resp["shieldUsed"] = shieldUsed
+	resp["identity"] = a.identityView(p)
 	writeJSON(w, http.StatusOK, resp)
 }
 
@@ -622,6 +665,7 @@ func (a *App) publicState(ev *Event) map[string]any {
 	type liveP struct {
 		ID       int64  `json:"id"`
 		RealName string `json:"realName"`
+		Verified bool   `json:"verified,omitempty"`
 	}
 	type agentV struct {
 		Key       string `json:"ak"`
@@ -633,7 +677,7 @@ func (a *App) publicState(ev *Event) map[string]any {
 	sort.Slice(sorted, func(i, j int) bool { return sorted[i].RealName < sorted[j].RealName })
 	for _, p := range sorted {
 		if p.Alive() {
-			alive = append(alive, liveP{p.ID, p.RealName})
+			alive = append(alive, liveP{p.ID, p.RealName, a.verified(p.ID)})
 			continue
 		}
 		d := map[string]any{"id": p.ID, "realName": p.RealName, "agentName": p.AgentName, "kind": p.DeathKind, "at": p.DeadAt}
@@ -683,10 +727,15 @@ func (a *App) handleAdminTraitorsStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		Traitors int `json:"traitors"`
+		Traitors    int `json:"traitors"`
+		ShowPercent int `json:"showPercent"`
 	}
 	_ = readJSON(r, &body)
-	switch err := a.startTraitors(id, body.Traitors); {
+	err := a.startTraitors(id, body.Traitors)
+	if err == nil && body.ShowPercent > 0 && body.ShowPercent <= 100 {
+		_, _ = a.db.Exec("UPDATE tr_state SET show_percent = ? WHERE event_id = ?", body.ShowPercent, id)
+	}
+	switch {
 	case errors.Is(err, errWrongPhase):
 		writeErr(w, http.StatusConflict, "wrong_phase")
 	case errors.Is(err, errFewPlayers):
@@ -744,6 +793,7 @@ func (a *App) handleAdminTraitors(w http.ResponseWriter, r *http.Request) {
 			"id": p.ID, "realName": p.RealName, "agentName": p.AgentName, "side": p.Side, "ability": role,
 			"alive": p.Alive(), "deathKind": p.DeathKind, "paralyzedUntil": p.ParalyzedUntil, "shieldUsed": shield,
 			"immune": a.immune(id, st.Round, p.ID), "pref": pref,
+			"seenBy": a.seenBy(p.ID), "verified": a.verified(p.ID),
 		})
 	}
 	codes := map[string]string{}
@@ -784,7 +834,7 @@ func (a *App) handleAdminTraitors(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"event": ev, "state": st, "players": list, "codes": codes, "notes": notes, "results": results,
 		"polls": a.adminPolls(id), "task": a.adminTask(st), "next": map[string]any{"round": nr, "phase": np},
-		"defaultTraitors": defaultTraitors(len(players)), "phaseSeconds": trPhaseSeconds[st.Phase], "now": now(),
+		"defaultTraitors": defaultTraitors(len(players)), "showPercent": a.showPercent(id), "showNeeded": a.showNeeded(id), "exposed": a.exposed(id), "phaseSeconds": trPhaseSeconds[st.Phase], "now": now(),
 	})
 }
 
