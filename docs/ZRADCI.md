@@ -127,6 +127,8 @@ Když něco pokazíte: v tabulce hráčů jde kohokoli ručně vyřadit, oživit
 
 ## Nasazení
 
+**Na zradci.ikki.cz:** `bash deploy/deploy.sh`, podrobnosti v [deploy/README.md](../deploy/README.md). Níže je obecný postup pro jiný server.
+
 Aplikace je jedna binárka a jeden soubor databáze. Potřebuje **HTTPS** (bez něj nefunguje kamera ani notifikace) a průchozí WebSocket na `/ws`.
 
 ```bash

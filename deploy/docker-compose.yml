@@ -1,0 +1,19 @@
+# Zrádci na sdíleném serveru (zradci.ikki.cz). Obraz se staví lokálně a nahrává
+# skriptem deploy/deploy.sh; na serveru se nic nesestavuje.
+services:
+  app:
+    image: zradci/app:${IMAGE_TAG:-latest}
+    env_file: .env
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8094}:8080"
+    volumes:
+      # SQLite databáze. Adresář musí patřit UID 1000 (uživatel app v obrazu).
+      - ${DATA_DIR:-/srv/zradci-data}:/data
+    restart: unless-stopped
+    # Sdílený stroj (Odoo, WordPress, Malá Indie, OceanTour…) – strop proti OOM.
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
