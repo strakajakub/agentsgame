@@ -121,17 +121,18 @@ func (a *App) handleShowCode(w http.ResponseWriter, r *http.Request, p *Player) 
 	if !a.gameActionAllowed(w, p) {
 		return
 	}
+	// A traitor may pose as another living agent; the faithful always show the truth.
+	// The body is read before the lock: a slow client must not hold up the whole game.
+	var body struct {
+		AK string `json:"ak"`
+	}
+	_ = readJSON(r, &body)
 	a.mu.Lock() // one code per player at a time, also against parallel requests
 	defer a.mu.Unlock()
 	if a.showsLeft(p) == 0 {
 		writeErr(w, http.StatusConflict, "show_limit")
 		return
 	}
-	// A traitor may pose as another living agent; the faithful always show the truth.
-	var body struct {
-		AK string `json:"ak"`
-	}
-	_ = readJSON(r, &body)
 	claim := p.ID
 	if body.AK == "" {
 		// The pose a traitor set in secret.
