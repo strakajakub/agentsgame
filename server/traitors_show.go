@@ -86,10 +86,24 @@ func (a *App) handleShowCode(w http.ResponseWriter, r *http.Request, p *Player) 
 	if !a.gameActionAllowed(w, p) {
 		return
 	}
+	// A traitor may pose as another living agent; the faithful always show the truth.
+	var body struct {
+		AK string `json:"ak"`
+	}
+	_ = readJSON(r, &body)
+	claim := p.ID
+	if body.AK != "" && body.AK != p.AgentCode {
+		other, err := loadPlayer(a.db, "event_id = ? AND agent_code = ?", p.EventID, body.AK)
+		if err != nil || !other.Alive() || p.Side != SideTraitor {
+			writeErr(w, http.StatusBadRequest, "bad_request")
+			return
+		}
+		claim = other.ID
+	}
 	_, _ = a.db.Exec("DELETE FROM tr_show_codes WHERE player_id = ? OR expires_at < ?", p.ID, now())
 	code := "TI" + randCode(8)
 	exp := now() + trShowCodeSeconds
-	if _, err := a.db.Exec("INSERT INTO tr_show_codes(code, event_id, player_id, expires_at) VALUES(?, ?, ?, ?)", code, p.EventID, p.ID, exp); err != nil {
+	if _, err := a.db.Exec("INSERT INTO tr_show_codes(code, event_id, player_id, expires_at, claim_id) VALUES(?, ?, ?, ?, ?)", code, p.EventID, p.ID, exp, claim); err != nil {
 		writeErr(w, http.StatusInternalServerError, "db")
 		return
 	}
@@ -105,8 +119,8 @@ func (a *App) handleShowRevoke(w http.ResponseWriter, r *http.Request, p *Player
 // scanShowCode handles a scan of somebody's identity code. It reports false when the code is not
 // an identity code at all. Caller holds a.mu.
 func (a *App) scanShowCode(w http.ResponseWriter, viewer *Player, code string) bool {
-	var showerID, exp int64
-	if a.db.QueryRow("SELECT player_id, expires_at FROM tr_show_codes WHERE event_id = ? AND code = ?", viewer.EventID, code).Scan(&showerID, &exp) != nil {
+	var showerID, exp, claimID int64
+	if a.db.QueryRow("SELECT player_id, expires_at, claim_id FROM tr_show_codes WHERE event_id = ? AND code = ?", viewer.EventID, code).Scan(&showerID, &exp, &claimID) != nil {
 		return false
 	}
 	shower, err := loadPlayer(a.db, "id = ?", showerID)
@@ -124,12 +138,21 @@ func (a *App) scanShowCode(w http.ResponseWriter, viewer *Player, code string) b
 		writeJSON(w, http.StatusOK, map[string]any{"kind": "unknown"})
 		return true
 	}
-	_, _ = a.db.Exec("INSERT OR IGNORE INTO tr_shows(event_id, shower_id, viewer_id, at) VALUES(?, ?, ?, ?)", viewer.EventID, shower.ID, viewer.ID, now())
+	// The agent name on display: the shower's own, or the one a traitor chose to pose as.
+	agentName := shower.AgentName
+	if claimed, err := loadPlayer(a.db, "id = ?", claimID); err == nil && claimID != shower.ID {
+		agentName = claimed.AgentName
+	} else {
+		claimID = shower.ID
+	}
+	_, _ = a.db.Exec(`INSERT INTO tr_shows(event_id, shower_id, viewer_id, at, claim_id) VALUES(?, ?, ?, ?, ?)
+		ON CONFLICT(shower_id, viewer_id) DO UPDATE SET claim_id = excluded.claim_id, at = excluded.at`,
+		viewer.EventID, shower.ID, viewer.ID, now(), claimID)
 	if ev, err := loadEvent(a.db, viewer.EventID); err == nil {
 		a.checkVerified(ev)
 	}
 	a.trPublish(viewer.EventID)
-	writeJSON(w, http.StatusOK, map[string]any{"kind": "identity", "realName": shower.RealName, "agentName": shower.AgentName})
+	writeJSON(w, http.StatusOK, map[string]any{"kind": "identity", "realName": shower.RealName, "agentName": agentName})
 	return true
 }
 
@@ -137,7 +160,8 @@ func (a *App) scanShowCode(w http.ResponseWriter, viewer *Player, code string) b
 // from the official confirmation.
 func (a *App) identityView(p *Player) map[string]any {
 	seen := []map[string]any{}
-	rows, err := a.db.Query(`SELECT s.real_name, s.agent_name, s.dead_at IS NULL FROM tr_shows x JOIN players s ON s.id = x.shower_id
+	rows, err := a.db.Query(`SELECT s.real_name, c.agent_name, s.dead_at IS NULL FROM tr_shows x
+		JOIN players s ON s.id = x.shower_id JOIN players c ON c.id = CASE WHEN x.claim_id > 0 THEN x.claim_id ELSE x.shower_id END
 		WHERE x.viewer_id = ?`, p.ID)
 	if err == nil {
 		for rows.Next() {
@@ -157,4 +181,62 @@ func (a *App) identityView(p *Player) map[string]any {
 		"seen":       seen, "seenBy": a.seenBy(p.ID), "needed": a.showNeeded(p.EventID),
 		"percent": a.showPercent(p.EventID), "verified": a.verified(p.ID),
 	}
+}
+
+// knownView is a player's private "who is who": every link between a real person and an agent
+// name that he has learned, with the way he learned it. Entries are claims, not facts: what a
+// player showed (a traitor may pose as somebody else) and what HQ declassified after a
+// sabotaged chain can be false.
+//
+//	self    – himself
+//	fellow  – a fellow traitor (traitors know each other from the start)
+//	shown   – the player showed him his identity code
+//	seduced – he seduced the player
+//	reveal  – HQ declassified it after a task (round given)
+//	dead    – the player is out, his identity is public
+func (a *App) knownView(p *Player) []map[string]any {
+	out := []map[string]any{}
+	add := func(id int64, real, agent, how string, round int, alive bool) {
+		e := map[string]any{"id": id, "realName": real, "agentName": agent, "how": how, "alive": alive}
+		if round > 0 {
+			e["round"] = round
+		}
+		out = append(out, e)
+	}
+	players, _ := loadPlayers(a.db, p.EventID)
+	for _, pl := range players {
+		switch {
+		case pl.ID == p.ID:
+			add(pl.ID, pl.RealName, pl.AgentName, "self", 0, pl.Alive())
+		case !pl.Alive():
+			add(pl.ID, pl.RealName, pl.AgentName, "dead", 0, false)
+		case p.Side == SideTraitor && pl.Side == SideTraitor:
+			add(pl.ID, pl.RealName, pl.AgentName, "fellow", 0, true)
+		}
+	}
+	query := func(how, q string, args ...any) {
+		rows, err := a.db.Query(q, args...)
+		if err != nil {
+			return
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id int64
+			var real, agent string
+			var round int
+			var alive bool
+			if rows.Scan(&id, &real, &agent, &round, &alive) == nil && alive {
+				add(id, real, agent, how, round, alive)
+			}
+		}
+	}
+	query("shown", `SELECT s.id, s.real_name, c.agent_name, 0, s.dead_at IS NULL FROM tr_shows x
+		JOIN players s ON s.id = x.shower_id JOIN players c ON c.id = CASE WHEN x.claim_id > 0 THEN x.claim_id ELSE x.shower_id END
+		WHERE x.viewer_id = ?`, p.ID)
+	query("seduced", `SELECT v.id, v.real_name, v.agent_name, 0, v.dead_at IS NULL FROM seductions s JOIN players v ON v.id = s.victim_id
+		WHERE s.seducer_id = ? AND s.matched_at IS NOT NULL`, p.ID)
+	query("reveal", `SELECT n.id, n.real_name, g.agent_name, r.round, n.dead_at IS NULL FROM tr_reveals r
+		JOIN players n ON n.id = r.named_id JOIN players g ON g.id = r.agent_id WHERE r.event_id = ? AND n.id != ?`, p.EventID, p.ID)
+	sort.SliceStable(out, func(i, j int) bool { return out[i]["realName"].(string) < out[j]["realName"].(string) })
+	return out
 }

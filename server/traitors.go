@@ -659,6 +659,7 @@ func (a *App) handleTrState(w http.ResponseWriter, r *http.Request, p *Player) {
 	_ = a.db.QueryRow("SELECT medic_shield_used FROM players WHERE id = ?", p.ID).Scan(&shieldUsed)
 	resp["shieldUsed"] = shieldUsed
 	resp["identity"] = a.identityView(p)
+	resp["known"] = a.knownView(p)
 	writeJSON(w, http.StatusOK, resp)
 }
 

@@ -270,6 +270,7 @@ func (a *App) resolveReward(ev *Event, st *trStateRow) {
 		if agent != nil && named != nil {
 			a.say(ev, "reveal", agent.AgentName, named.RealName)
 			a.setTrResult(ev.ID, st.Round, "reveal", agent.AgentName+" → "+named.RealName)
+			_, _ = a.db.Exec("INSERT INTO tr_reveals(event_id, round, agent_id, named_id) VALUES(?, ?, ?, ?)", ev.ID, st.Round, agent.ID, named.ID)
 		}
 	}
 	if p := a.openPollOf(ev.ID, PollFake); p != nil {
@@ -279,6 +280,7 @@ func (a *App) resolveReward(ev *Event, st *trStateRow) {
 		if agent := a.pick(p); agent != nil {
 			a.say(ev, "reveal", agent.AgentName, agent.RealName)
 			a.setTrResult(ev.ID, st.Round, "reveal", agent.AgentName+" → "+agent.RealName)
+			_, _ = a.db.Exec("INSERT INTO tr_reveals(event_id, round, agent_id, named_id) VALUES(?, ?, ?, ?)", ev.ID, st.Round, agent.ID, agent.ID)
 		}
 	}
 	if p := a.openPollOf(ev.ID, PollImmunity); p != nil {

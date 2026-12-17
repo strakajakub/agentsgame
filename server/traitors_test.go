@@ -1225,3 +1225,85 @@ func TestChainIsTheTaskOfEveryRound(t *testing.T) {
 		}
 	}
 }
+
+// ---- Who is who ------------------------------------------------------------------------------
+
+// known returns a player's own "who is who" list as realName → "agentName/how" entries.
+func (g *testGame) known(who int) map[string][]string {
+	g.t.Helper()
+	out := map[string][]string{}
+	for _, x := range g.mustOK("GET", "/api/t/state", who, nil)["known"].([]any) {
+		k := x.(map[string]any)
+		out[k["realName"].(string)] = append(out[k["realName"].(string)], k["agentName"].(string)+"/"+k["how"].(string))
+	}
+	return out
+}
+
+func TestKnownIdentitiesByMechanism(t *testing.T) {
+	g := newTraitorGame(t, 12, 3)
+	f, tr := g.bySide(SideFaithful), g.bySide(SideTraitor)
+	name := func(i int) string { return g.players[i].RealName }
+	agent := func(i int) string { return g.players[i].AgentName }
+
+	// A faithful player starts knowing only himself, a traitor also his fellows.
+	if k := g.known(f[0]); len(k) != 1 || k[name(f[0])][0] != agent(f[0])+"/self" {
+		t.Fatalf("faithful knows %v", k)
+	}
+	k := g.known(tr[0])
+	if len(k) != 3 || k[name(tr[1])][0] != agent(tr[1])+"/fellow" || k[name(tr[2])][0] != agent(tr[2])+"/fellow" {
+		t.Fatalf("traitor knows %v", k)
+	}
+	// Showing identity adds the shower to the viewer's list only.
+	g.show(f[1], f[0])
+	if k := g.known(f[0]); k[name(f[1])][0] != agent(f[1])+"/shown" {
+		t.Fatalf("after show: %v", k)
+	}
+	if k := g.known(f[2]); len(k) != 1 {
+		t.Fatalf("a stranger learned something: %v", k)
+	}
+	// What HQ declassifies after the chain is on everybody's list, marked as HQ's word.
+	g.toPhase(PhaseReward)
+	g.allVote(PollReveal, f, f[3])
+	g.next()
+	found := false
+	for _, entries := range g.known(f[5]) {
+		for _, e := range entries {
+			found = found || e == agent(f[3])+"/reveal"
+		}
+	}
+	if !found {
+		t.Fatalf("the reveal is missing: %v", g.known(f[5]))
+	}
+	// The executed are known to all.
+	g.allVote(PollTrial, f, f[4])
+	g.next()
+	if k := g.known(f[5]); k[name(f[4])][0] != agent(f[4])+"/dead" {
+		t.Fatalf("after execution: %v", k)
+	}
+}
+
+func TestTraitorMayShowFalseAgentName(t *testing.T) {
+	g := newTraitorGame(t, 12, 2)
+	f, tr := g.bySide(SideFaithful), g.bySide(SideTraitor)
+	out := g.mustOK("POST", "/api/t/show", tr[0], map[string]any{"ak": g.players[f[3]].AgentCode})
+	_, seen := g.do("POST", "/api/scan", f[0], map[string]any{"code": out["code"]})
+	if seen["realName"] != g.players[tr[0]].RealName || seen["agentName"] != g.players[f[3]].AgentName {
+		t.Fatalf("false identity: %v", seen)
+	}
+	if k := g.known(f[0]); k[g.players[tr[0]].RealName][0] != g.players[f[3]].AgentName+"/shown" {
+		t.Fatalf("viewer's list: %v", k)
+	}
+	// The faithful cannot lie, and nobody can claim the name of somebody who is out.
+	if code, _ := g.do("POST", "/api/t/show", f[1], map[string]any{"ak": g.players[f[3]].AgentCode}); code != 400 {
+		t.Fatalf("faithful lies about identity: %d", code)
+	}
+	g.app.db.Exec("UPDATE players SET dead_at = 1, death_kind = 'murdered' WHERE id = ?", g.players[f[5]].ID)
+	if code, _ := g.do("POST", "/api/t/show", tr[0], map[string]any{"ak": g.players[f[5]].AgentCode}); code != 400 {
+		t.Fatalf("claiming a dead agent: %d", code)
+	}
+	// Without a choice a traitor shows his real agent name.
+	out = g.mustOK("POST", "/api/t/show", tr[1], map[string]any{})
+	if _, seen := g.do("POST", "/api/scan", f[0], map[string]any{"code": out["code"]}); seen["agentName"] != g.players[tr[1]].AgentName {
+		t.Fatalf("default identity: %v", seen)
+	}
+}

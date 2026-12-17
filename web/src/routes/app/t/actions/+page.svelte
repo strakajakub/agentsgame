@@ -51,10 +51,11 @@
 	// Showing identity: a short-lived QR another player scans with his scanner.
 	let showQr = $state('');
 	let showUntil = $state(0);
+	let showAs = $state('');
 	const idn = $derived(tr.state?.identity);
 	function showIdentity() {
 		run(async () => {
-			const r = await api<{ code: string; expiresAt: number }>('/t/show', {});
+			const r = await api<{ code: string; expiresAt: number }>('/t/show', showAs ? { ak: showAs } : {});
 			showQr = await QRCode.toDataURL(`${location.origin}/q/${r.code}`, { margin: 2, width: 520 });
 			showUntil = r.expiresAt;
 			armed = false;
@@ -167,6 +168,15 @@
 				<p class="muted">{t('tr.show.valid', { time: countdown(showUntil - clockState.now) })}</p>
 				<button class="ghost" onclick={hideIdentity}>{t('tr.show.hide')}</button>
 			{:else}
+				{#if me?.side === 'traitor'}
+					<p class="help">🗡 {t('tr.show.lie')}</p>
+					<select bind:value={showAs}>
+						<option value="">{t('tr.show.asMe', { agent: me.agentName })}</option>
+						{#each (tr.state?.agents ?? []).filter((a) => a.alive && a.agentName !== me.agentName) as a (a.ak)}
+							<option value={a.ak}>{t('tr.show.as', { agent: a.agentName })}</option>
+						{/each}
+					</select>
+				{/if}
 				<button onclick={showIdentity}>{t('tr.show.button')}</button>
 			{/if}
 			{#if idn}

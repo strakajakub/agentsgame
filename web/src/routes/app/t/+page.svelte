@@ -23,6 +23,12 @@
 	const left = $derived(st ? st.phaseStartedAt + st.phaseSeconds - clockState.now : 0);
 	const task = $derived(st?.task);
 	// Polls of the traitors live on their secret board, not here where a neighbour could glance at them.
+	// Who is who, as far as this player knows: claims with the way he learned them.
+	const knownOf = (id: number) => (tr.state?.known ?? []).filter((k) => k.id === id && k.alive);
+	const freeAgents = $derived.by(() => {
+		const taken = new Set((tr.state?.known ?? []).filter((k) => k.alive).map((k) => k.agentName));
+		return (tr.state?.agents ?? []).filter((a) => a.alive && !taken.has(a.agentName)).map((a) => a.agentName);
+	});
 	const polls = $derived(tr.polls.filter((p) => !['murder', 'fake', 'bonus'].includes(p.kind)));
 	const instruction = $derived(
 		!st ? '' : st.phase === 'task' ? t('tr.do.task.' + (task?.kind ?? 'none')) : t('tr.do.' + st.phase)
@@ -170,10 +176,27 @@
 		<div class="card">
 			<h2>{t('tr.alive', { n: st.alive.length })}</h2>
 			<p class="help">ℹ️ {t('tr.help.lists')}</p>
-			<p>{st.alive.map((p) => p.realName + (p.verified ? ' ✅' : '')).join(' · ')}</p>
+			<table class="who">
+				<tbody>
+					{#each st.alive as p (p.id)}
+						{@const k = knownOf(p.id)}
+						<tr>
+							<td class="who-name">{p.realName}{p.verified ? ' ✅' : ''}</td>
+							<td>
+								{#each k as x, i (i)}
+									<div><b>{x.agentName}</b> <span class="how">{t('tr.how.' + x.how, { round: x.round ?? '' })}</span></div>
+								{:else}
+									<span class="muted">?</span>
+								{/each}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
 			{#if st.alive.some((p) => p.verified)}<p class="help">✅ {t('tr.help.verified')}</p>{/if}
-			<h2>{t('tr.agents')}</h2>
-			<p class="muted">{st.agents.filter((a) => a.alive).map((a) => a.agentName).join(' · ')}</p>
+			<h2>{t('tr.agentsFree', { n: freeAgents.length })}</h2>
+			<p class="help">ℹ️ {t('tr.help.agentsFree')}</p>
+			<p class="muted">{freeAgents.join(' · ')}</p>
 			{#if st.dead.length}
 				<h2>{t('tr.dead', { n: st.dead.length })}</h2>
 				<ul class="list">
@@ -240,5 +263,22 @@
 	}
 	.gone {
 		text-decoration: line-through;
+	}
+	.who {
+		width: 100%;
+		border-collapse: collapse;
+		margin: 8px 0 14px;
+	}
+	.who td {
+		padding: 7px 8px 7px 0;
+		border-bottom: 1px solid var(--line);
+		vertical-align: top;
+	}
+	.who-name {
+		width: 42%;
+	}
+	.how {
+		color: var(--muted, #8a93a6);
+		font-size: 0.8rem;
 	}
 </style>

@@ -39,9 +39,12 @@ Platí oba vytištěné plakáty (I i II) v kterémkoli kole. Stačí vám jeden
 **Ukázání identity.** Kdokoli živý může v aplikaci (Akce → Ukázat identitu) zobrazit QR. Platí minutu a jen pro jedno naskenování, takže ho nejde vyfotit a poslat dál; pro dalšího člověka se zobrazí nový. Kdo ho naskenuje, uvidí jeho skutečné i agentní jméno (stranu ne) a má ho uložené v seznamu.
 
 - Věrného, kterého takto vidělo aspoň **50 % ostatních živých hráčů** (nastavíte před startem), Ústředí veřejně označí za prověřeného věrného ✅ v seznamu hráčů. Agentní jméno se přitom nezveřejňuje.
-- Zrádce se prověřit nemůže, ani když se ukáže všem. Kdo se ukazuje a prověření nepřichází, je podezřelý; kdo se ukázat odmítá, taky.
+- Zrádce se prověřit nemůže, ani když se ukáže všem. **Zrádce si ale může vybrat, které agentní jméno druhý uvidí** (vlastní, nebo jméno kteréhokoli živého agenta). Když totéž jméno ukážou dva lidé, jeden z nich je zrádce.
+- Kdo se ukazuje a prověření nepřichází, je podezřelý; kdo se ukázat odmítá, taky.
 - Riziko: věrného, který se ukázal některému zrádci, mohou zrádci v noci zavraždit **navíc** k běžné oběti (nejvýš jeden takový za noc, hlasují o něm zvlášť). Ústředí u takové oběti oznámí, že se ukázala zrádci, takže věrní vědí, že mezi těmi, komu se ukázala, je zrádce.
 - Medikova ochrana platí i proti této vraždě.
+
+**Přehled „kdo je kdo“.** Každý má na záložce Hra seznam živých hráčů a u každého agentní jméno, pokud ho zná, s poznámkou, jak se ho dozvěděl: spoluzrádce (zrádci od začátku), ukázání identity přes QR, svedení, odtajnění Ústředím (s číslem kola). Pod tím jsou agentní jména, která zatím nikomu nepřiřadil. Přehled ukazuje tvrzení, ne jistoty: QR od zrádce a odtajnění po zmařeném Řetězu mohou lhát.
 
 **Vyřazení** (popravení i zavraždění) dostanou černou nálepku, v aplikaci už jen čtou a o hře mlčí.
 

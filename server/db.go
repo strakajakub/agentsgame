@@ -295,6 +295,13 @@ CREATE TABLE IF NOT EXISTS tr_shows (
 	at        INTEGER NOT NULL,
 	PRIMARY KEY (shower_id, viewer_id)
 );
+-- What HQ declassified after a task: agent X "is" player Y (true or, after a sabotage, a lie).
+CREATE TABLE IF NOT EXISTS tr_reveals (
+	event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+	round    INTEGER NOT NULL,
+	agent_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	named_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS tr_immunity (
 	event_id  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
 	round     INTEGER NOT NULL,
@@ -350,6 +357,8 @@ func openDB(path string) (*sql.DB, error) {
 		"ALTER TABLE players ADD COLUMN medic_shield_used INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE players ADD COLUMN side_pref TEXT NOT NULL DEFAULT ''",
 		"ALTER TABLE players ADD COLUMN verified_at INTEGER",
+		"ALTER TABLE tr_show_codes ADD COLUMN claim_id INTEGER NOT NULL DEFAULT 0",
+		"ALTER TABLE tr_shows ADD COLUMN claim_id INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE tr_state ADD COLUMN show_percent INTEGER NOT NULL DEFAULT 0",
 	} {
 		_, _ = db.Exec(m)
