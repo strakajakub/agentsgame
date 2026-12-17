@@ -1307,3 +1307,33 @@ func TestTraitorMayShowFalseAgentName(t *testing.T) {
 		t.Fatalf("default identity: %v", seen)
 	}
 }
+
+func TestTraitorPoseIsSetInSecretAndUsedByDefault(t *testing.T) {
+	g := newTraitorGame(t, 12, 2)
+	f, tr := g.bySide(SideFaithful), g.bySide(SideTraitor)
+	g.mustOK("POST", "/api/t/pose", tr[0], map[string]any{"ak": g.players[f[3]].AgentCode})
+	if _, seen := g.show(tr[0], f[0]); seen["agentName"] != g.players[f[3]].AgentName {
+		t.Fatalf("stored pose not used: %v", seen)
+	}
+	if pose := g.mustOK("GET", "/api/t/state", tr[0], nil)["identity"].(map[string]any)["pose"]; pose != g.players[f[3]].AgentCode {
+		t.Fatalf("traitor's pose in state = %v", pose)
+	}
+	// Back to the truth.
+	g.mustOK("POST", "/api/t/pose", tr[0], map[string]any{"ak": ""})
+	if _, seen := g.show(tr[0], f[1]); seen["agentName"] != g.players[tr[0]].AgentName {
+		t.Fatalf("pose not cleared: %v", seen)
+	}
+	// The faithful have no pose and their state does not even carry the field.
+	if code, _ := g.do("POST", "/api/t/pose", f[1], map[string]any{"ak": g.players[f[3]].AgentCode}); code != 400 {
+		t.Fatalf("faithful sets a pose: %d", code)
+	}
+	if _, has := g.mustOK("GET", "/api/t/state", f[1], nil)["identity"].(map[string]any)["pose"]; has {
+		t.Fatal("faithful state carries a pose")
+	}
+	// A pose as somebody who has died meanwhile falls back to the truth.
+	g.mustOK("POST", "/api/t/pose", tr[0], map[string]any{"ak": g.players[f[5]].AgentCode})
+	g.app.db.Exec("UPDATE players SET dead_at = 1, death_kind = 'murdered' WHERE id = ?", g.players[f[5]].ID)
+	if _, seen := g.show(tr[0], f[2]); seen["agentName"] != g.players[tr[0]].AgentName {
+		t.Fatalf("pose as a dead agent: %v", seen)
+	}
+}

@@ -6,7 +6,7 @@
 	import { onTopic } from '$lib/live';
 	import { session, clockState } from '$lib/session.svelte';
 	import { t, errText, clock } from '$lib/i18n.svelte';
-	import { tr } from '$lib/traitors.svelte';
+	import { tr, loadTr } from '$lib/traitors.svelte';
 	import TrPoll from '$lib/TrPoll.svelte';
 
 	interface Thread {
@@ -38,6 +38,14 @@
 	const me = $derived(session.me as any);
 	const isTraitor = $derived(me?.side === 'traitor');
 	const canWrite = $derived(session.event?.phase === 'game' && me?.alive !== false && (me?.paralyzedUntil ?? 0) <= clockState.now);
+	async function setPose(ak: string) {
+		try {
+			await api('/t/pose', { ak });
+			await loadTr();
+		} catch (e) {
+			error = errText(e);
+		}
+	}
 	const secretPolls = $derived(tr.polls.filter((p) => ['murder', 'fake', 'bonus'].includes(p.kind)));
 	const chain = $derived(tr.state?.task?.chain);
 	const agents = $derived((tr.state?.agents ?? []).filter((a) => a.alive && a.agentName !== me?.agentName));
@@ -126,7 +134,19 @@
 	{:else}
 		<button class="ghost" onclick={() => (open = '')}>{t('tr.dm.back')}</button>
 		<h1>{open === '*' ? t('tr.tb.title') : openName}</h1>
-		{#if open === '*'}<p class="help">ℹ️ {t('tr.help.tb')}</p>{/if}
+		{#if open === '*'}
+			<p class="help">ℹ️ {t('tr.help.tb')}</p>
+			<div class="card">
+				<h2>{t('tr.pose.title')}</h2>
+				<p class="help">🗡 {t('tr.show.lie')}</p>
+				<select value={tr.state?.identity?.pose ?? ''} onchange={(e) => setPose((e.currentTarget as HTMLSelectElement).value)}>
+					<option value="">{t('tr.show.asMe', { agent: (session.me as any)?.agentName ?? '' })}</option>
+					{#each (tr.state?.agents ?? []).filter((a) => a.alive && a.agentName !== (session.me as any)?.agentName) as a (a.ak)}
+						<option value={a.ak}>{t('tr.show.as', { agent: a.agentName })}</option>
+					{/each}
+				</select>
+			</div>
+		{/if}
 
 		{#if open === '*'}
 			{#if chain && tr.state?.phase === 'task'}

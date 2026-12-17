@@ -8,6 +8,7 @@
 	import TrPoll from '$lib/TrPoll.svelte';
 
 	let revealed = $state(false);
+	let whoShown = $state(false);
 	let toastWith = $state('');
 	let error = $state('');
 	let pushOn = $state(false);
@@ -176,6 +177,13 @@
 		<div class="card">
 			<h2>{t('tr.alive', { n: st.alive.length })}</h2>
 			<p class="help">ℹ️ {t('tr.help.lists')}</p>
+			<button
+				class="reveal ghost who-hold"
+				onpointerdown={() => (whoShown = true)}
+				onpointerup={() => (whoShown = false)}
+				onpointerleave={() => (whoShown = false)}
+				oncontextmenu={(e) => e.preventDefault()}>{t('tr.who.hold')}</button
+			>
 			<table class="who">
 				<tbody>
 					{#each st.alive as p (p.id)}
@@ -183,20 +191,22 @@
 						<tr>
 							<td class="who-name">{p.realName}{p.verified ? ' ✅' : ''}</td>
 							<td>
-								{#each k as x, i (i)}
-									<div><b>{x.agentName}</b> <span class="how">{t('tr.how.' + x.how, { round: x.round ?? '' })}</span></div>
-								{:else}
-									<span class="muted">?</span>
-								{/each}
+								{#if whoShown}
+									{#each k as x, i (i)}
+										<div><b>{x.agentName}</b> <span class="how">{t('tr.how.' + x.how, { round: x.round ?? '' })}</span></div>
+									{:else}
+										<span class="muted">?</span>
+									{/each}
+								{:else}<span class="muted">•••</span>{/if}
 							</td>
 						</tr>
 					{/each}
 				</tbody>
 			</table>
 			{#if st.alive.some((p) => p.verified)}<p class="help">✅ {t('tr.help.verified')}</p>{/if}
-			<h2>{t('tr.agentsFree', { n: freeAgents.length })}</h2>
+			<h2>{t('tr.agentsFree')}</h2>
 			<p class="help">ℹ️ {t('tr.help.agentsFree')}</p>
-			<p class="muted">{freeAgents.join(' · ')}</p>
+			<p class="muted">{whoShown ? freeAgents.join(' · ') : '•••'}</p>
 			{#if st.dead.length}
 				<h2>{t('tr.dead', { n: st.dead.length })}</h2>
 				<ul class="list">
@@ -263,6 +273,10 @@
 	}
 	.gone {
 		text-decoration: line-through;
+	}
+	.who-hold {
+		width: 100%;
+		margin: 6px 0;
 	}
 	.who {
 		width: 100%;

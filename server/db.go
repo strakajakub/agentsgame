@@ -357,6 +357,7 @@ func openDB(path string) (*sql.DB, error) {
 		"ALTER TABLE players ADD COLUMN medic_shield_used INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE players ADD COLUMN side_pref TEXT NOT NULL DEFAULT ''",
 		"ALTER TABLE players ADD COLUMN verified_at INTEGER",
+		"ALTER TABLE players ADD COLUMN pose_id INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE tr_show_codes ADD COLUMN claim_id INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE tr_shows ADD COLUMN claim_id INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE tr_state ADD COLUMN show_percent INTEGER NOT NULL DEFAULT 0",

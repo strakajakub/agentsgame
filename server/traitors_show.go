@@ -92,6 +92,14 @@ func (a *App) handleShowCode(w http.ResponseWriter, r *http.Request, p *Player) 
 	}
 	_ = readJSON(r, &body)
 	claim := p.ID
+	if body.AK == "" && p.Side == SideTraitor {
+		// The pose a traitor set in secret, as long as that agent is still in the game.
+		var poseID int64
+		_ = a.db.QueryRow("SELECT pose_id FROM players WHERE id = ?", p.ID).Scan(&poseID)
+		if other, err := loadPlayer(a.db, "id = ?", poseID); err == nil && other.Alive() {
+			claim = other.ID
+		}
+	}
 	if body.AK != "" && body.AK != p.AgentCode {
 		other, err := loadPlayer(a.db, "event_id = ? AND agent_code = ?", p.EventID, body.AK)
 		if err != nil || !other.Alive() || p.Side != SideTraitor {
@@ -108,6 +116,30 @@ func (a *App) handleShowCode(w http.ResponseWriter, r *http.Request, p *Player) 
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"code": code, "expiresAt": exp, "now": now()})
+}
+
+// handlePose stores the agent a traitor poses as when he shows his identity ("" = the truth).
+// It is set on the traitors' secret board, so the screen used for showing looks the same for all.
+func (a *App) handlePose(w http.ResponseWriter, r *http.Request, p *Player) {
+	var body struct {
+		AK string `json:"ak"`
+	}
+	if readJSON(r, &body) != nil || p.Side != SideTraitor {
+		writeErr(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+	var pose int64
+	if body.AK != "" && body.AK != p.AgentCode {
+		other, err := loadPlayer(a.db, "event_id = ? AND agent_code = ?", p.EventID, body.AK)
+		if err != nil || !other.Alive() {
+			writeErr(w, http.StatusBadRequest, "bad_request")
+			return
+		}
+		pose = other.ID
+	}
+	_, _ = a.db.Exec("UPDATE players SET pose_id = ? WHERE id = ?", pose, p.ID)
+	a.hub.publishTo(p.EventID, "tr", p.ID)
+	ok(w)
 }
 
 // handleShowRevoke cancels the code a player has on display.
@@ -176,11 +208,21 @@ func (a *App) identityView(p *Player) map[string]any {
 	sort.Slice(seen, func(i, j int) bool { return seen[i]["realName"].(string) < seen[j]["realName"].(string) })
 	var active int
 	_ = a.db.QueryRow("SELECT COUNT(*) FROM tr_show_codes WHERE player_id = ? AND expires_at >= ?", p.ID, now()).Scan(&active)
-	return map[string]any{
+	v := map[string]any{}
+	if p.Side == SideTraitor {
+		var pose string
+		_ = a.db.QueryRow(`SELECT COALESCE((SELECT o.agent_code FROM players o WHERE o.id = me.pose_id AND o.dead_at IS NULL), '')
+			FROM players me WHERE me.id = ?`, p.ID).Scan(&pose)
+		v["pose"] = pose
+	}
+	for k, x := range map[string]any{
 		"codeActive": active > 0,
 		"seen":       seen, "seenBy": a.seenBy(p.ID), "needed": a.showNeeded(p.EventID),
 		"percent": a.showPercent(p.EventID), "verified": a.verified(p.ID),
+	} {
+		v[k] = x
 	}
+	return v
 }
 
 // knownView is a player's private "who is who": every link between a real person and an agent
