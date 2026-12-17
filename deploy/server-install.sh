@@ -16,6 +16,11 @@ ENABLED=/etc/nginx/sites-enabled/$DOMAIN.conf
 
 say() { printf '\n== %s\n' "$*"; }
 
+# Balíček (obraz má desítky MB) po sobě uklidíme vždy, i když skript skončí chybou,
+# a s ním i zbytky po dřívějším nedokončeném nasazení.
+trap 'rm -rf "$HERE"' EXIT
+find /tmp -maxdepth 1 -type d -name 'zradci-deploy.*' ! -path "$HERE" -user root -exec rm -rf {} + 2>/dev/null || true
+
 say "Kontrola portu $PORT"
 if ss -ltn "sport = :$PORT" | grep -q LISTEN; then
   if ! docker ps --format '{{.Names}} {{.Ports}}' | grep -q "^zradci-app-1 .*:$PORT->"; then
@@ -55,7 +60,7 @@ fi
 say "Start kontejneru"
 ( cd "$APP" && docker compose -p zradci up -d )
 for i in $(seq 1 20); do
-  if curl -fsS -o /dev/null "http://127.0.0.1:$PORT/"; then break; fi
+  if curl -fsS -o /dev/null "http://127.0.0.1:$PORT/" 2>/dev/null; then break; fi
   sleep 1
   if [ "$i" = 20 ]; then echo "Aplikace na portu $PORT neodpovídá." >&2; docker logs --tail 30 zradci-app-1 >&2; exit 1; fi
 done
@@ -89,9 +94,13 @@ say "Vhost s HTTPS"
 install_vhost "$HERE/nginx/$DOMAIN.conf"
 
 say "Kontrola zvenku"
-curl -fsS -o /dev/null -w 'https://'"$DOMAIN"'/ -> %{http_code}\n' --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/"
+# Reload nginxu je asynchronní: nový vhost se chvíli po něm ještě nemusí hlásit.
+for i in $(seq 1 10); do
+  if curl -fsS -o /dev/null -w 'https://'"$DOMAIN"'/ -> %{http_code}\n' --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/" 2>/dev/null; then break; fi
+  sleep 1
+  if [ "$i" = 10 ]; then echo "https://$DOMAIN/ zevnitř serveru neodpovídá, zkontrolujte ručně." >&2; exit 1; fi
+done
 
 say "Úklid starých obrazů"
 docker images --format '{{.Repository}}:{{.Tag}}' | grep '^zradci/app:' | grep -v ":$TAG$" | xargs -r docker rmi >/dev/null 2>&1 || true
-rm -rf "$HERE"
 echo "Hotovo: https://$DOMAIN/admin"
