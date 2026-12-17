@@ -40,6 +40,10 @@ const (
 // Rounds in which the oracle answers; a successful round of toasts adds one answer in round 4.
 var trOracleRounds = []int{2, 4}
 
+// trAbilities are the abilities drawn at the start, each for one player in trAbilityPer.
+// The game as played has none; RoleAssassin, RoleSeducer and RoleMedic still work when listed here.
+var trAbilities = []string{}
+
 // Advisory lengths of the phases (the organizer advances by hand; clients show a countdown).
 var trPhaseSeconds = map[string]int64{
 	PhaseTask: 15 * 60, PhaseReward: 3 * 60, PhaseOracle: 3 * 60, PhaseTrial: 15 * 60, PhaseNight: 5 * 60,
@@ -242,7 +246,7 @@ func (a *App) startTraitors(eventID int64, traitors int) error {
 		return err
 	}
 	per := max(1, n/trAbilityPer)
-	abilities := []string{RoleAssassin, RoleSeducer, RoleMedic}
+	abilities := trAbilities
 	for i, idx := range rand.Perm(n) {
 		if i >= per*len(abilities) {
 			break
@@ -719,7 +723,7 @@ func (a *App) publicState(ev *Event) map[string]any {
 	}
 	resp := map[string]any{
 		"round": st.Round, "rounds": trRounds, "phase": st.Phase, "phaseStartedAt": st.StartedAt,
-		"phaseSeconds": trPhaseSeconds[st.Phase], "alive": alive, "dead": dead, "agents": agents, "leaks": leaks, "now": now(),
+		"phaseSeconds": trPhaseSeconds[st.Phase], "alive": alive, "dead": dead, "agents": agents, "leaks": leaks, "abilities": trAbilities, "now": now(),
 	}
 	if st.Phase == PhaseEnded {
 		resp["winner"] = st.Winner
@@ -848,7 +852,7 @@ func (a *App) handleAdminTraitors(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"event": ev, "state": st, "players": list, "codes": codes, "notes": notes, "results": results,
 		"polls": a.adminPolls(id), "task": a.adminTask(st), "next": map[string]any{"round": nr, "phase": np},
-		"defaultTraitors": defaultTraitors(len(players)), "tasks": trTasks, "showPercent": a.showPercent(id), "showNeeded": a.showNeeded(id), "exposed": a.exposed(id), "phaseSeconds": trPhaseSeconds[st.Phase], "now": now(),
+		"defaultTraitors": defaultTraitors(len(players)), "tasks": trTasks, "abilities": trAbilities, "showPercent": a.showPercent(id), "showNeeded": a.showNeeded(id), "exposed": a.exposed(id), "phaseSeconds": trPhaseSeconds[st.Phase], "now": now(),
 	})
 }
 

@@ -159,6 +159,7 @@ func (g *testGame) dead(i int) bool {
 // ---- Task 1 --------------------------------------------------------------------------------
 
 func TestTraitorsStart(t *testing.T) {
+	allAbilities(t)
 	g := newTraitorGame(t, 20, 0)
 	if n := len(g.bySide(SideTraitor)); n != 3 {
 		t.Fatalf("traitors = %d, want 3", n)
@@ -647,6 +648,7 @@ func (g *testGame) withRole(role string) int {
 }
 
 func TestTraitorsAbilitiesNoMoney(t *testing.T) {
+	allAbilities(t)
 	g := newTraitorGame(t, 12, 3)
 	g.mustOK("POST", fmt.Sprintf("/api/admin/events/%d/stickers", g.eventID), admin, map[string]any{"count": 3})
 	var codes []string
@@ -694,6 +696,7 @@ func TestTraitorsAbilitiesNoMoney(t *testing.T) {
 }
 
 func TestMedicShieldOnce(t *testing.T) {
+	allAbilities(t)
 	g := newTraitorGame(t, 12, 3)
 	m := g.withRole(RoleMedic)
 	f := g.bySide(SideFaithful)
@@ -1286,6 +1289,25 @@ func TestIdentityCodeIsSingleUseAndRevocable(t *testing.T) {
 }
 
 // mixedTasks switches to the varied task plan (chain, puzzles, chain, toasts) for one test.
+// allAbilities brings back all three abilities, which the game as played leaves out.
+func allAbilities(t *testing.T) {
+	old := trAbilities
+	trAbilities = []string{RoleAssassin, RoleSeducer, RoleMedic}
+	t.Cleanup(func() { trAbilities = old })
+}
+
+func TestNoAbilitiesAreDrawn(t *testing.T) {
+	g := newTraitorGame(t, 20, 0)
+	var n int
+	g.app.db.QueryRow("SELECT COUNT(*) FROM player_roles pr JOIN players p ON p.id = pr.player_id WHERE p.event_id = ?", g.eventID).Scan(&n)
+	if n != 0 {
+		t.Fatalf("%d abilities drawn, want none", n)
+	}
+	if ab := g.mustOK("GET", "/api/t/state", 0, nil)["abilities"].([]any); len(ab) != 0 {
+		t.Fatalf("abilities in the state = %v", ab)
+	}
+}
+
 func mixedTasks(t *testing.T) {
 	old := trTasks
 	trTasks = map[int]string{1: "chain", 2: "puzzle", 3: "chain", 4: "toasts"}

@@ -38,7 +38,7 @@
 		fake: 'Zrádci – koho falešně označit'
 	};
 	const taskLabel: Record<string, string> = { chain: 'Řetěz', puzzle: 'Puzzle A + B', toasts: 'Operace Přípitky' };
-	const kindLabel: Record<string, string> = { chain1: 'Plakát Řetěz I', chain2: 'Plakát Řetěz II (náhradní / druhé místo)', stickers: 'Krabička s jedovými nálepkami' };
+	const kindLabel: Record<string, string> = { chain1: 'Plakát Řetěz I', chain2: 'Plakát Řetěz II (náhradní / druhé místo)' };
 
 	async function load() {
 		try {
@@ -93,6 +93,8 @@
 		confirm(p.alive ? `Vyřadit hráče ${p.realName}?` : `Vrátit hráče ${p.realName} do hry?`) &&
 		act(() => api(`/admin/players/${p.id}/life`, { alive: !p.alive, kind: 'executed' }));
 	const remove = (p: any) => confirm(`Smazat hráče ${p.realName}?`) && act(() => api(`/admin/players/${p.id}`, undefined, 'DELETE'));
+	const hasAssassin = $derived((d?.abilities ?? []).includes('assassin'));
+	const hasAbilities = $derived((d?.abilities ?? []).length > 0);
 	const makeStickers = () => act(() => api(`/admin/events/${id}/stickers`, { count: Number(stickerCount) }));
 	const nextPref: Record<string, string> = { '': 'traitor', traitor: 'faithful', faithful: '' };
 	const prefMark: Record<string, string> = { '': '', traitor: ' 🗡', faithful: ' 🛡' };
@@ -143,7 +145,7 @@
 		<div class="row links">
 			<a class="btn ghost" href={`/admin/${id}/print`} target="_blank">Tisk: jmenovky s QR</a>
 			<a class="btn ghost" href={`/admin/${id}/tprint`} target="_blank">Tisk: plakáty a pravidla</a>
-			<a class="btn ghost" href={`/admin/${id}/stickers`} target="_blank">Tisk: jedové nálepky</a>
+			{#if hasAssassin}<a class="btn ghost" href={`/admin/${id}/stickers`} target="_blank">Tisk: jedové nálepky</a>{/if}
 			<a class="btn ghost" href={`/screen/${id}`} target="_blank">Plátno</a>
 		</div>
 		{#if error}<p class="error">{error}</p>{/if}
@@ -155,8 +157,8 @@
 					<b>Postup:</b>
 					<ol>
 						<li>Vložte jména hráčů a kliknutím na jméno označte přání (🗡 zrádce, 🛡 věrný).</li>
-						<li>Vygenerujte jedové nálepky a vytiskněte vše z odkazů nahoře. Jmenovky s QR tiskněte až po zapsání všech hráčů.</li>
-						<li>Vylepte plakát Řetěz, položte krabičku s jedem a zapište dole, kde co je.</li>
+						<li>Vytiskněte vše z odkazů nahoře. Jmenovky s QR tiskněte až po zapsání všech hráčů.</li>
+						<li>Vylepte plakát Řetěz a zapište dole, kde visí.</li>
 						<li>Rozdejte jmenovky, nechte hráče naskenovat QR a vysvětlete pravidla.</li>
 						<li>Zkontrolujte počet zrádců a spusťte hru. Tím začíná 1. kolo.</li>
 					</ol>
@@ -178,17 +180,19 @@
 					dobrovolníků a kdo zrádcem být nechce, přijde na řadu až jako poslední. Přání: {d.players.filter((p: any) => p.pref === 'traitor').length}× zrádce,
 					{d.players.filter((p: any) => p.pref === 'faithful').length}× věrný.
 				</p>
-				<hr />
-				<p>Jedové nálepky: <b>{stickers.length}</b> (doporučeno 2 na každých 6 hráčů a pár navíc, tedy asi {Math.ceil(d.players.length / 6) * 2 + 2}).</p>
-				<div class="row">
-					<input type="number" min="1" max="200" style="width: 90px" bind:value={stickerCount} />
-					<button class="ghost" disabled={busy} onclick={makeStickers}>Vygenerovat nálepky</button>
-				</div>
+				{#if hasAssassin}
+					<hr />
+					<p>Jedové nálepky: <b>{stickers.length}</b> (doporučeno 2 na každých 6 hráčů a pár navíc, tedy asi {Math.ceil(d.players.length / 6) * 2 + 2}).</p>
+					<div class="row">
+						<input type="number" min="1" max="200" style="width: 90px" bind:value={stickerCount} />
+						<button class="ghost" disabled={busy} onclick={makeStickers}>Vygenerovat nálepky</button>
+					</div>
+				{/if}
 				<hr />
 				<div class="row">
 					<label for="tr">Počet zrádců</label>
 					<input id="tr" type="number" min="1" style="width: 90px" bind:value={traitors} />
-					<button disabled={busy || d.players.length < 4} onclick={start}>Spustit hru (los zrádců a schopností)</button>
+					<button disabled={busy || d.players.length < 4} onclick={start}>Spustit hru (los zrádců)</button>
 				</div>
 				<div class="row">
 					<label for="sp">Prověření věrného: kolik % ostatních živých hráčů musí vidět jeho identitu</label>
@@ -290,7 +294,7 @@
 				</p>
 				<table>
 					<thead>
-						<tr><th>Hráč</th><th>Agent</th><th>Strana</th><th>Schopnost</th><th>Viděn</th><th>Stav</th><th></th></tr>
+						<tr><th>Hráč</th><th>Agent</th><th>Strana</th>{#if hasAbilities}<th>Schopnost</th>{/if}<th>Viděn</th><th>Stav</th><th></th></tr>
 					</thead>
 					<tbody>
 						{#each d.players as p (p.id)}
@@ -298,7 +302,7 @@
 								<td>{p.realName}</td>
 								<td>{showTruth || !p.alive ? p.agentName : '•••'}</td>
 								<td class:tr={showTruth && p.side === 'traitor'}>{showTruth ? (p.side === 'traitor' ? 'ZRÁDCE' : 'věrný') : '•••'}</td>
-								<td>{showTruth && p.ability ? roleName(p.ability) : showTruth ? '—' : '•••'}</td>
+								{#if hasAbilities}<td>{showTruth && p.ability ? roleName(p.ability) : showTruth ? '—' : '•••'}</td>{/if}
 								<td>{p.seenBy}/{d.showNeeded}{p.verified ? ' ✅' : ''}</td>
 								<td>
 									{#if !p.alive}⬛ {p.deathKind === 'murdered' ? 'zavražděn' : 'popraven'}

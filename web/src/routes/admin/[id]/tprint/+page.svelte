@@ -129,10 +129,6 @@
 					v řadě ji přeruší. Jestli se řada povedla, vědí jen zrádci.
 				</p>
 				<p>
-					<b>Schopnosti</b> (má jen někdo): <b>vrah</b> lepí jedové nálepky, kdo ji na sobě najde, naskenuje ji a 20 minut nehlasuje ani nepíše.
-					<b>Medik</b> paralýzu léčí dotykem. <b>Svůdce</b> po společném přípitku zjistí vaše agentní jméno, když to oba zapíšete.
-				</p>
-				<p>
 					<b>Ukázat identitu</b> (Akce): necháte druhého naskenovat svůj QR a on uvidí vaše skutečné i agentní jméno. Věrného, kterého takto vidělo
 					dost hráčů, může Ústředí ráno veřejně prověřit ✅ (jednoho za kolo; ukázat se smíte dvěma lidem za kolo). Pozor: kdo se ukáže zrádci, toho mohou zrádci v noci zavraždit navíc. A zrádce se může za cizího agenta vydávat: přes QR, na Veřejné i ve zprávách. Co o kom víte a odkud, najdete v přehledu na záložce Hra.
 				</p>

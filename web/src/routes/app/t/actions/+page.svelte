@@ -227,6 +227,7 @@
 			</div>
 		{/if}
 
+		{#if tr.state?.abilities?.includes('seducer')}
 		<div class="card">
 			<h2>{t('tr.act.seduced')}</h2>
 			<p class="muted">{t('tr.act.seducedHint')}</p>
@@ -238,6 +239,7 @@
 				<p>{t('tr.act.seducedBy')}: <b>{ab.seducedBy.map((x: any) => x.realName).join(', ')}</b></p>
 			{/if}
 		</div>
+		{/if}
 	{/if}
 </main>
 

@@ -31,12 +31,6 @@ Obsah: [pravidla](#pravidla) · [co připravit](#co-připravit-předměty) · [c
 
 Platí oba vytištěné plakáty (I i II) v kterémkoli kole. Stačí vám jeden; druhý můžete použít jako náhradní nebo ho pro zpestření pověsit jinam.
 
-**Schopnosti** (losuje aplikace nezávisle na straně, každou má zhruba jeden hráč ze šesti):
-
-- **Vrah** – 2 nálepky s jedem. Aktivuje je skenem a někomu je nalepí. Kdo ji na sobě najde a naskenuje, 20 minut nehlasuje a nepíše. Nezabíjí.
-- **Medik** – dotykem a zápisem v aplikaci vyléčí paralýzu. Jednou za hru ochrání jednoho hráče před nejbližší noční vraždou.
-- **Svůdce** – připije si s někým nebo se dotkne jeho ramene. Když to do 10 minut zapíšou oba, svůdce zjistí agentní jméno oběti a oběť zjistí, že je svůdce.
-
 **Ukázání identity.** Kdokoli živý může v aplikaci (Akce → Ukázat identitu) zobrazit QR. Platí minutu a jen pro jedno naskenování, takže ho nejde vyfotit a poslat dál; pro dalšího člověka se zobrazí nový. Kdo ho naskenuje, uvidí jeho skutečné i agentní jméno (stranu ne) a má ho uložené v seznamu.
 
 - V každém kole se hráč smí ukázat nejvýš **dvěma** lidem.
@@ -45,9 +39,8 @@ Platí oba vytištěné plakáty (I i II) v kterémkoli kole. Stačí vám jeden
 - **Zrádce se může vydávat za jiného živého agenta.** Nastaví si to v tajné poradě zrádců (záložka Zprávy) a pod zvoleným jménem pak jde jeho QR s identitou, podepsané příspěvky na Veřejné i soukromé zprávy. Odpovědi na takové zprávy dostane skutečný majitel jména. Důkaz „napiš mi pod svým agentním jménem slovo X“ proto nic nedokazuje; když ale totéž jméno používají dva lidé, jeden z nich je zrádce.
 - Kdo se ukazuje a prověření nepřichází, je podezřelý; kdo se ukázat odmítá, taky.
 - Riziko: věrného, který se ukázal některému zrádci, mohou zrádci v noci zavraždit **navíc** k běžné oběti (nejvýš jeden takový za noc, hlasují o něm zvlášť). Ústředí u takové oběti oznámí, že se ukázala zrádci, takže věrní vědí, že mezi těmi, komu se ukázala, je zrádce.
-- Medikova ochrana platí i proti této vraždě.
 
-**Přehled „kdo je kdo“.** Každý má na záložce Hra seznam živých hráčů a po podržení tlačítka u každého agentní jméno, pokud ho zná, s poznámkou, jak se ho dozvěděl: spoluzrádce (zrádci od začátku), ukázání identity přes QR, svedení, odtajnění Ústředím (s číslem kola). Pod tím jsou agentní jména, která zatím nikomu nepřiřadil. Přehled ukazuje tvrzení, ne jistoty: QR od zrádce a odtajnění po zmařeném Řetězu mohou lhát.
+**Přehled „kdo je kdo“.** Každý má na záložce Hra seznam živých hráčů a po podržení tlačítka u každého agentní jméno, pokud ho zná, s poznámkou, jak se ho dozvěděl: spoluzrádce (zrádci od začátku), ukázání identity přes QR, odtajnění Ústředím (s číslem kola). Pod tím jsou agentní jména, která zatím nikomu nepřiřadil. Přehled ukazuje tvrzení, ne jistoty: QR od zrádce a odtajnění po zmařeném Řetězu mohou lhát.
 
 **Vyřazení** (popravení i zavraždění) dostanou černou nálepku, v aplikaci už jen čtou a o hře mlčí.
 
@@ -62,9 +55,7 @@ Platí oba vytištěné plakáty (I i II) v kterémkoli kole. Stačí vám jeden
 | Jmenovky s přihlašovacím QR | 1 na hráče | *Tisk: jmenovky s QR*, nastříhat, do obálek se jménem |
 | Plakát Řetěz (I, II jako náhradní) | 1–2 listy A4 | *Tisk: plakáty a pravidla* |
 | Pravidla pro hráče | 1 na 2–3 hráče (4 kopie na A4) | tamtéž |
-| Jedové nálepky s QR | 2 na vraha + pár navíc (při 20 hráčích 8) | *Tisk: jedové nálepky* na samolepicí papír, rozstříhat |
 | Černé nálepky pro vyřazené | 10–12 | koupit (kulaté černé etikety cca 3 cm) |
-| Krabička na jedové nálepky | 1 | cokoli s víčkem |
 | Obálky, nůžky, lepicí páska nebo guma na plakáty | | |
 | Projektor nebo TV s prohlížečem | 1, nepovinné | stránka *Plátno* |
 | Wi-Fi nebo dobrý signál, nabíječky | | hráči mají telefony celý večer v ruce |
@@ -78,8 +69,8 @@ Počet hráčů (10–20) a jména znáte až na místě, proto se hráči zapis
 **Předem (kdykoli)**
 
 1. Nasadit aplikaci na server s HTTPS (viz [Nasazení](#nasazení)) a ověřit ji na dvou telefonech (iPhone i Android).
-2. Koupit černé nálepky a samolepicí papír.
-3. V `/admin` založit event (hra *Zrádci*). Tím vzniknou kódy plakátů, takže **plakáty a pravidla jde vytisknout hned**, na počtu hráčů nezávisí. Jedových nálepek vygenerujte 10, to stačí i pro 20 hráčů.
+2. Koupit černé nálepky.
+3. V `/admin` založit event (hra *Zrádci*). Tím vzniknou kódy plakátů, takže **plakáty a pravidla jde vytisknout hned**, na počtu hráčů nezávisí.
 4. Zkusit si se dvěma lidmi jedno kolo na zkušebním eventu.
 
 **V den hry: zápis hráčů (když víte, kdo hraje)**
@@ -93,8 +84,7 @@ Počet hráčů (10–20) a jména znáte až na místě, proto se hráči zapis
 
 1. Vylepit plakát **Řetěz I** na viditelné místo, kde se dá stát ve frontě a kde na řadu všichni vidí.
 2. Plakát **Řetěz II** si nechte v záloze, nebo ho pověste na druhé místo (platí oba).
-3. Položit krabičku s jedovými nálepkami tam, kam se chodí po jednom (toalety, šatna, kuchyňka).
-4. Určit místo, kde se vyzvedává černá nálepka.
+3. Určit místo, kde se vyzvedává černá nálepka.
 5. Všechna umístění zapsat na stránce řízení hry do *Kde co je*.
 6. Zapnout plátno (`/screen/<id>`) a zkontrolovat Wi-Fi.
 
@@ -102,16 +92,16 @@ Počet hráčů (10–20) a jména znáte až na místě, proto se hráči zapis
 
 1. Každý dostane obálku se jmenovkou, naskenuje QR fotoaparátem a nechá si stránku otevřenou. Na iPhonu: Sdílet → Přidat na plochu, pak povolit notifikace.
 2. Kdo nakonec nehraje, toho smažte křížkem u jména; kdo přišel navíc, toho dopište a dotiskněte mu jmenovku. Po startu už hráče přidat ani smazat nejde.
-3. Rozdat pravidla a 5 minut je vysvětlit. Říct, kde je krabička s jedem („vrazi vědí, co s ní“) a kde se vyzvedává černá nálepka.
+3. Rozdat pravidla a 5 minut je vysvětlit. Říct, kde visí plakát Řetěz a kde se vyzvedává černá nálepka.
 4. *Spustit hru*.
 
 **Jak se hra přizpůsobí počtu hráčů**
 
-| Hráčů | Zrádců | Každou schopnost má | Řetěz: věrných po sobě |
+| Hráčů | Zrádců | Stop | Řetěz: věrných po sobě |
 | --- | --- | --- | --- |
-| 10–11 | 2 | 1 hráč | 3 |
-| 12–17 | 3 | 2 hráči | 3–5 |
-| 18–20 | 3 | 3 hráči | 5–6 |
+| 10–11 | 2 | 0 | 3 |
+| 12–17 | 3 | 1 | 3–5 |
+| 18–20 | 3 | 1 | 5–6 |
 
 Kol je vždy nejvýš 5. V malé hře může skončit dřív: zrádci vyhrají, jakmile je jich stejně jako věrných.
 
@@ -173,4 +163,4 @@ Po nasazení zkontrolujte: `/admin` jde přihlásit, zkušební hráč se přihl
 
 ## Ladění
 
-Procento pro prověření věrného se zadává před startem. Úkoly jednotlivých kol určuje tabulka `trTasks` v `server/traitors.go` (teď Řetěz v každém kole; aplikace umí i `puzzle` a `toasts`, stačí je tam zapsat). Ostatní čísla jsou konstanty na začátku téhož souboru: počet kol, kola s orákulem, délka paralýzy, počet nálepek, počet schopností na hráče, kvórum přípitků, orientační délky fází a výchozí počty zrádců.
+Procento pro prověření věrného se zadává před startem. Úkoly jednotlivých kol určuje tabulka `trTasks` v `server/traitors.go` (teď Řetěz v každém kole; aplikace umí i `puzzle` a `toasts`, stačí je tam zapsat). Hra se hraje bez zvláštních schopností; vrah, medik a svůdce v aplikaci zůstali vypnutí a dají se vrátit zapsáním do `trAbilities` tamtéž. Ostatní čísla jsou konstanty na začátku téhož souboru: počet kol, kola s orákulem, délka paralýzy, počet nálepek, počet schopností na hráče, kvórum přípitků, orientační délky fází a výchozí počty zrádců.

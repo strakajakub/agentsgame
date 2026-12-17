@@ -150,7 +150,7 @@
 					<span class="k">{t('tr.id.agent')}</span> <b>{me.agentName}</b><br />
 					{#if me.side}
 						<span class="k">{t('tr.id.side')}</span> <b class={me.side}>{t('tr.side.' + me.side)}</b><br />
-						<span class="k">{t('tr.id.ability')}</span> <b>{ability ? roleName(ability) : t('tr.id.none')}</b>
+						{#if tr.state?.abilities?.length}<span class="k">{t('tr.id.ability')}</span> <b>{ability ? roleName(ability) : t('tr.id.none')}</b>{/if}
 						{#if me.fellows?.length}
 							<br /><span class="k">{t('tr.id.fellows')}</span>
 							{#each me.fellows as f (f.id)}<br /><b class:gone={!f.alive}>{f.realName}</b> ({f.agentName}){/each}
