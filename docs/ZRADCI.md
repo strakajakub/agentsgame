@@ -38,7 +38,7 @@ Hlasování o odtajnění vypadá po Řetězu vždy stejně. Jestli se Řetěz p
 - **Medik** – dotykem a zápisem v aplikaci vyléčí paralýzu. Jednou za hru ochrání jednoho hráče před nejbližší noční vraždou.
 - **Svůdce** – připije si s někým nebo se dotkne jeho ramene. Když to do 10 minut zapíšou oba, svůdce zjistí agentní jméno oběti a oběť zjistí, že je svůdce.
 
-**Ukázání identity.** Kdokoli živý může v aplikaci (Akce → Ukázat identitu) zobrazit QR platný 2 minuty. Kdo ho naskenuje, uvidí jeho skutečné i agentní jméno (stranu ne) a má ho uložené v seznamu.
+**Ukázání identity.** Kdokoli živý může v aplikaci (Akce → Ukázat identitu) zobrazit QR. Platí minutu a jen pro jedno naskenování, takže ho nejde vyfotit a poslat dál; pro dalšího člověka se zobrazí nový. Kdo ho naskenuje, uvidí jeho skutečné i agentní jméno (stranu ne) a má ho uložené v seznamu.
 
 - Věrného, kterého takto vidělo aspoň **50 % ostatních živých hráčů** (nastavíte před startem), Ústředí veřejně označí za prověřeného věrného ✅ v seznamu hráčů. Agentní jméno se přitom nezveřejňuje.
 - Zrádce se prověřit nemůže, ani když se ukáže všem. Kdo se ukazuje a prověření nepřichází, je podezřelý; kdo se ukázat odmítá, taky.

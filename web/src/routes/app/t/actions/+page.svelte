@@ -57,11 +57,21 @@
 			const r = await api<{ code: string; expiresAt: number }>('/t/show', {});
 			showQr = await QRCode.toDataURL(`${location.origin}/q/${r.code}`, { margin: 2, width: 520 });
 			showUntil = r.expiresAt;
+			armed = false;
+			loadTr();
 		});
 	}
+	// The code works once: as soon as somebody scans it (or it expires) the QR disappears.
+	let armed = $state(false);
 	$effect(() => {
-		if (showQr && showUntil <= clockState.now) showQr = '';
+		if (!showQr) return;
+		if (idn?.codeActive) armed = true;
+		else if (armed || showUntil <= clockState.now) showQr = '';
 	});
+	function hideIdentity() {
+		showQr = '';
+		api('/t/show', undefined, 'DELETE').catch(() => {});
+	}
 
 	function handleCode(raw: string) {
 		scanning = false;
@@ -155,7 +165,7 @@
 			{#if showQr}
 				<img class="showqr" src={showQr} alt="QR" />
 				<p class="muted">{t('tr.show.valid', { time: countdown(showUntil - clockState.now) })}</p>
-				<button class="ghost" onclick={() => (showQr = '')}>{t('tr.show.hide')}</button>
+				<button class="ghost" onclick={hideIdentity}>{t('tr.show.hide')}</button>
 			{:else}
 				<button onclick={showIdentity}>{t('tr.show.button')}</button>
 			{/if}

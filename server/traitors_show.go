@@ -11,8 +11,8 @@ import (
 // traitor can be murdered at night on top of the regular victim.
 
 const (
-	trShowPercent     = 50  // share of the other living players that must have seen a faithful
-	trShowCodeSeconds = 120 // how long a displayed identity code can be scanned
+	trShowPercent     = 50 // share of the other living players that must have seen a faithful
+	trShowCodeSeconds = 60 // how long a displayed identity code can be scanned (by one viewer only)
 )
 
 func (a *App) showPercent(eventID int64) int {
@@ -96,6 +96,12 @@ func (a *App) handleShowCode(w http.ResponseWriter, r *http.Request, p *Player) 
 	writeJSON(w, http.StatusOK, map[string]any{"code": code, "expiresAt": exp, "now": now()})
 }
 
+// handleShowRevoke cancels the code a player has on display.
+func (a *App) handleShowRevoke(w http.ResponseWriter, r *http.Request, p *Player) {
+	_, _ = a.db.Exec("DELETE FROM tr_show_codes WHERE player_id = ?", p.ID)
+	ok(w)
+}
+
 // scanShowCode handles a scan of somebody's identity code. It reports false when the code is not
 // an identity code at all. Caller holds a.mu.
 func (a *App) scanShowCode(w http.ResponseWriter, viewer *Player, code string) bool {
@@ -110,6 +116,12 @@ func (a *App) scanShowCode(w http.ResponseWriter, viewer *Player, code string) b
 	}
 	if shower.ID == viewer.ID {
 		writeErr(w, http.StatusBadRequest, "not_self")
+		return true
+	}
+	// One code, one viewer: a photographed or forwarded code is worthless after the first scan.
+	res, err := a.db.Exec("DELETE FROM tr_show_codes WHERE code = ?", code)
+	if n, _ := res.RowsAffected(); err != nil || n != 1 {
+		writeJSON(w, http.StatusOK, map[string]any{"kind": "unknown"})
 		return true
 	}
 	_, _ = a.db.Exec("INSERT OR IGNORE INTO tr_shows(event_id, shower_id, viewer_id, at) VALUES(?, ?, ?, ?)", viewer.EventID, shower.ID, viewer.ID, now())
@@ -138,8 +150,11 @@ func (a *App) identityView(p *Player) map[string]any {
 		rows.Close()
 	}
 	sort.Slice(seen, func(i, j int) bool { return seen[i]["realName"].(string) < seen[j]["realName"].(string) })
+	var active int
+	_ = a.db.QueryRow("SELECT COUNT(*) FROM tr_show_codes WHERE player_id = ? AND expires_at >= ?", p.ID, now()).Scan(&active)
 	return map[string]any{
-		"seen": seen, "seenBy": a.seenBy(p.ID), "needed": a.showNeeded(p.EventID),
+		"codeActive": active > 0,
+		"seen":       seen, "seenBy": a.seenBy(p.ID), "needed": a.showNeeded(p.EventID),
 		"percent": a.showPercent(p.EventID), "verified": a.verified(p.ID),
 	}
 }

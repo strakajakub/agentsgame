@@ -1153,3 +1153,27 @@ func TestBonusMurderNeedsVotesAndRespectsImmunity(t *testing.T) {
 		t.Fatal("bonus murder of a protected player")
 	}
 }
+
+func TestIdentityCodeIsSingleUseAndRevocable(t *testing.T) {
+	g := newTraitorGame(t, 10, 2)
+	f := g.bySide(SideFaithful)
+	out := g.mustOK("POST", "/api/t/show", f[0], map[string]any{})
+	if _, r := g.do("POST", "/api/scan", f[1], map[string]any{"code": out["code"]}); r["kind"] != "identity" {
+		t.Fatalf("first scan: %v", r)
+	}
+	// A photographed or forwarded code is worthless after the first scan.
+	if _, r := g.do("POST", "/api/scan", f[2], map[string]any{"code": out["code"]}); r["kind"] != "unknown" {
+		t.Fatalf("second scan of the same code: %v", r)
+	}
+	// Hiding the QR kills the code at once.
+	out = g.mustOK("POST", "/api/t/show", f[0], map[string]any{})
+	g.mustOK("DELETE", "/api/t/show", f[0], nil)
+	if _, r := g.do("POST", "/api/scan", f[2], map[string]any{"code": out["code"]}); r["kind"] != "unknown" {
+		t.Fatalf("revoked code: %v", r)
+	}
+	var n int
+	g.app.db.QueryRow("SELECT COUNT(*) FROM tr_shows WHERE shower_id = ?", g.players[f[0]].ID).Scan(&n)
+	if n != 1 {
+		t.Fatalf("views recorded = %d", n)
+	}
+}

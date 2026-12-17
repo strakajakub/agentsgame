@@ -155,6 +155,7 @@ func (a *App) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/t/polls", a.withPlayer(a.handleTrPolls))
 	mux.HandleFunc("POST /api/t/polls/{id}/vote", a.withPlayer(a.handleTrVote))
 	mux.HandleFunc("POST /api/t/show", a.withPlayer(a.handleShowCode))
+	mux.HandleFunc("DELETE /api/t/show", a.withPlayer(a.handleShowRevoke))
 	mux.HandleFunc("POST /api/t/toast", a.withPlayer(a.handleTrToast))
 	mux.HandleFunc("POST /api/t/shield", a.withPlayer(a.handleShield))
 	mux.HandleFunc("GET /api/t/dm", a.withPlayer(a.handleDMThreads))
